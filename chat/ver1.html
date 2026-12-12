@@ -48,9 +48,6 @@
                 </svg>
                 <span>Googleでサインイン</span>
             </button>
-            <button id="guest-login-btn" class="w-full flex items-center justify-center gap-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 rounded-2xl px-6 py-3.5 text-sm font-medium transition-colors mb-6">
-                <span>または ゲストとして入室</span>
-            </button>
         </div>
     </div>
 
@@ -232,8 +229,8 @@
 
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, setDoc, deleteDoc, updateDoc, doc, onSnapshot, serverTimestamp, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, setDoc, getDoc, deleteDoc, updateDoc, doc, onSnapshot, serverTimestamp, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
         const firebaseConfig = {
@@ -250,7 +247,7 @@
 
         let app, auth, db, storage, currentUser = null;
         let unsubscribeMessages = null, unsubscribeUsers = null, unsubscribeRooms = null;
-        let isDemoMode = false, isAdmin = false;
+        let isAdmin = false;
         
         let allMessages = [], allUsers = [], allCustomRooms = [];
         let currentTab = 'rooms'; 
@@ -264,7 +261,7 @@
         // --- DOM Elements ---
         const D = {
             login: document.getElementById('login-screen'), app: document.getElementById('app-container'),
-            btnGoogle: document.getElementById('google-login-btn'), btnGuest: document.getElementById('guest-login-btn'),
+            btnGoogle: document.getElementById('google-login-btn'),
             sidebarContent: document.getElementById('sidebar-content'), sidebarSearch: document.getElementById('sidebar-search'),
             tabRooms: document.getElementById('tab-rooms'), tabUsers: document.getElementById('tab-users'), tabAdmin: document.getElementById('tab-admin'),
             roomName: document.getElementById('current-room-name'), roomMode: document.getElementById('chat-mode-label'), roomIcon: document.getElementById('current-room-icon'),
@@ -317,10 +314,10 @@
             
             updateMyProfileUI();
 
-            if (!isDemoMode && db) {
+            if (db) {
                 const userRef = doc(db, 'artifacts/chat-app/public/data/users', user.uid);
                 setDoc(userRef, {
-                    uid: user.uid, displayName: user.displayName || 'ゲスト', photoURL: user.photoURL || '', email: user.email || '', isOnline: true, lastActive: serverTimestamp()
+                    uid: user.uid, displayName: user.displayName || '名無し', photoURL: user.photoURL || '', email: user.email || '', isOnline: true, lastActive: serverTimestamp()
                 }, { merge: true });
                 startListening();
             } else { renderSidebar(); }
@@ -358,21 +355,23 @@
                     }
                 });
             } catch (e) {
-                isDemoMode = true; showToast('プレビュー環境: ゲストモード', 'error');
+                console.error("Firebase初期化エラー:", e);
+                showToast('システムエラーが発生しました', 'error');
             }
         }
 
         D.btnGoogle.addEventListener('click', async () => {
-            if (isDemoMode) { showAppScreen({ uid: 'demo', displayName: 'デモ', email: ADMIN_EMAILS[0] }); return; }
-            try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(e) { showToast('ログインエラー', 'error'); }
+            try { 
+                await signInWithPopup(auth, new GoogleAuthProvider()); 
+            } catch(e) { 
+                console.error(e);
+                showToast('ログインエラー (ポップアップがブロックされた可能性があります)', 'error'); 
+            }
         });
-        D.btnGuest.addEventListener('click', async () => {
-            if (isDemoMode) { showAppScreen({ uid: 'guest', displayName: 'ゲスト', isAnonymous: true }); return; }
-            try { await signInAnonymously(auth); } catch(e) { isDemoMode=true; showAppScreen({ uid: 'demo', displayName: 'ゲスト' }); }
-        });
+
         document.getElementById('logout-btn').addEventListener('click', async () => {
-            if (currentUser && db && !isDemoMode) await updateDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { isOnline: false });
-            if (!isDemoMode) await signOut(auth); else location.reload();
+            if (currentUser && db) await updateDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { isOnline: false });
+            await signOut(auth);
         });
 
         // --- Data Listening ---
@@ -450,7 +449,6 @@
             switchTab('rooms');
         };
         window.toggleBan = async function(uid, currentBan) {
-            if(isDemoMode) return;
             await updateDoc(doc(db, 'artifacts/chat-app/public/data/users', uid), { banned: !currentBan });
             showToast(!currentBan ? 'BANしました' : 'BAN解除しました', 'success');
         };
@@ -548,7 +546,7 @@
         function cancelReply() { replyingTo = null; D.replyPreview.classList.add('hidden'); }
         D.btnCancelReply.addEventListener('click', cancelReply);
 
-        window.deleteMsg = async function(id) { if(!isDemoMode) await deleteDoc(doc(db, 'artifacts/chat-app/public/data/messages', id)); };
+        window.deleteMsg = async function(id) { await deleteDoc(doc(db, 'artifacts/chat-app/public/data/messages', id)); };
 
         function renderMessages() {
             const msgs = currentRoomId === 'admin_all' ? allMessages : allMessages.filter(m => (m.roomId || 'global') === currentRoomId);
@@ -631,7 +629,7 @@
             D.chatMessages.scrollTop = D.chatMessages.scrollHeight;
 
             // 既読フラグの一括更新
-            if (unreadToMark.length > 0 && !isDemoMode) {
+            if (unreadToMark.length > 0) {
                 unreadToMark.forEach(id => {
                     updateDoc(doc(db, 'artifacts/chat-app/public/data/messages', id), { readBy: arrayUnion(currentUser.uid) }).catch(()=>{});
                 });
@@ -670,19 +668,17 @@
             let imageUrl = null;
 
             try {
-                if (pendingImageFile && !isDemoMode) {
+                if (pendingImageFile) {
                     showToast('画像をアップロード中...');
                     const imgRef = ref(storage, `artifacts/chat-app/public/data/images/${Date.now()}_${pendingImageFile.name}`);
                     await uploadBytesResumable(imgRef, pendingImageFile);
                     imageUrl = await getDownloadURL(imgRef);
                 }
 
-                if (!isDemoMode) {
-                    await addDoc(collection(db, 'artifacts/chat-app/public/data/messages'), {
-                        roomId: targetRoom, text, uid: currentUser.uid, displayName: currentUser.displayName || 'ゲスト', photoURL: currentUser.photoURL || '',
-                        createdAt: serverTimestamp(), isSystem: isSys, imageUrl, replyTo: replyingTo, readBy: []
-                    });
-                }
+                await addDoc(collection(db, 'artifacts/chat-app/public/data/messages'), {
+                    roomId: targetRoom, text, uid: currentUser.uid, displayName: currentUser.displayName || '名無し', photoURL: currentUser.photoURL || '',
+                    createdAt: serverTimestamp(), isSystem: isSys, imageUrl, replyTo: replyingTo, readBy: []
+                });
                 
                 D.msgInput.value = ''; cancelReply(); cancelImage();
                 if(isSys) { D.broadcastCheckbox.checked = false; showToast('一斉送信しました', 'success'); }
@@ -704,7 +700,6 @@
         });
         document.getElementById('btn-close-profile').addEventListener('click', () => D.modalProfile.classList.add('hidden'));
         document.getElementById('btn-save-profile').addEventListener('click', async () => {
-            if (isDemoMode) { D.modalProfile.classList.add('hidden'); return; }
             await setDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { displayName: D.editProfileName.value, photoURL: D.editProfileAvatar.value }, { merge: true });
             D.modalProfile.classList.add('hidden'); showToast('プロフィールを更新しました', 'success');
         });
@@ -721,13 +716,13 @@
             const name = D.newGroupName.value.trim();
             const checked = Array.from(document.querySelectorAll('.group-member-cb:checked')).map(cb => cb.value);
             if (!name || checked.length === 0) { showToast('名前と1名以上のメンバーが必要です', 'error'); return; }
-            if (!isDemoMode) {
-                const docRef = await addDoc(collection(db, 'artifacts/chat-app/public/data/rooms'), {
-                    name, type: 'group', members: [currentUser.uid, ...checked], createdAt: serverTimestamp(), createdBy: currentUser.uid
-                });
-                selectRoom(docRef.id, name, 'グループチャット');
-                switchTab('rooms');
-            }
+            
+            const docRef = await addDoc(collection(db, 'artifacts/chat-app/public/data/rooms'), {
+                name, type: 'group', members: [currentUser.uid, ...checked], createdAt: serverTimestamp(), createdBy: currentUser.uid
+            });
+            selectRoom(docRef.id, name, 'グループチャット');
+            switchTab('rooms');
+            
             D.modalGroup.classList.add('hidden'); showToast('グループを作成しました', 'success');
         });
 
