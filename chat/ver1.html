@@ -22,17 +22,17 @@
         
         .chat-bg {
             background-color: #e5ddd5;
-            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h2V0h2v20h2V0h2v20h2V0h2v20h2V0h2v20h2v2H20v-1.5zM0 20h2v20H0V20zm4 0h2v20H4V20zm4 0h2v20H8V20zm4 0h2v20h-2V20zm4 0h2v20h-2V20zm4 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2z' fill='%23d1c8c0' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h2V0h2v20h2V0h2v20h2V0h2v20h2V0h2v20h2V0h2v20h2v2H20v-1.5zM0 20h2v20H0V20zm4 0h2v20H4V20zm4 0h2v20H8V20zm4 0h2v20h-2V20zm4 0h2v20h-2V20zm4 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2z' fill='%23d1c8c0' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
         }
         .dark .chat-bg {
-            background-color: #0f172a;
+            background-color: #313338;
             background-image: none;
         }
         .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
         .dark .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
     </style>
 </head>
-<body class="h-[100dvh] overflow-hidden text-slate-800 dark:text-slate-200 antialiased flex flex-col md:flex-row select-none sm:select-auto bg-slate-100 dark:bg-slate-900 transition-colors duration-300">
+<body class="h-[100dvh] overflow-hidden text-slate-800 dark:text-slate-200 antialiased flex flex-col md:flex-row select-none sm:select-auto bg-slate-100 dark:bg-[#1e1f22] transition-colors duration-300">
 
     <!-- ログイン画面 -->
     <div id="login-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-indigo-950 transition-opacity duration-300">
@@ -55,10 +55,10 @@
     <div id="app-container" class="hidden w-full h-full flex-col md:flex-row relative">
         
         <!-- 左側サイドバー -->
-        <aside class="w-full md:w-[320px] lg:w-[380px] h-full border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0 hidden md:flex z-20 transition-colors">
+        <aside id="app-sidebar" class="w-full md:w-[320px] lg:w-[380px] h-full border-r border-slate-200 dark:border-[#1e1f22] bg-white dark:bg-[#2b2d31] flex flex-col shrink-0 z-20 transition-colors">
             
             <!-- 自分のプロフィール領域 -->
-            <div class="h-16 px-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900 shrink-0">
+            <div class="h-16 px-4 border-b border-slate-100 dark:border-[#1e1f22] flex items-center justify-between bg-slate-50/50 dark:bg-[#2b2d31] shrink-0">
                 <div id="my-profile-sidebar" class="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity" title="プロフィールを編集"></div>
                 <div class="flex items-center gap-1">
                     <button id="theme-toggle-btn" class="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-slate-800 rounded-full transition-colors" title="テーマ切り替え">
@@ -72,7 +72,7 @@
             </div>
             
             <!-- タブ切り替え -->
-            <div class="flex border-b border-slate-200 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
+            <div class="flex border-b border-slate-200 dark:border-[#1e1f22] shrink-0 bg-white dark:bg-[#2b2d31]">
                 <button id="tab-rooms" class="flex-1 py-3 text-sm font-bold text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 transition-colors">チャット</button>
                 <button id="tab-users" class="flex-1 py-3 text-sm font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent hover:text-slate-700 dark:hover:text-slate-200 transition-colors">ユーザー</button>
                 <button id="tab-admin" class="flex-1 py-3 text-sm font-bold text-indigo-600 dark:text-indigo-400 border-b-2 border-transparent hover:text-indigo-800 transition-colors hidden flex items-center justify-center gap-1">
@@ -86,9 +86,9 @@
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
-                    <input type="text" id="sidebar-search" class="w-full bg-slate-100 dark:bg-slate-800 border-transparent dark:text-white focus:bg-white dark:focus:bg-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl py-2 pl-9 pr-4 text-sm transition-all" placeholder="検索...">
+                    <input type="text" id="sidebar-search" class="w-full bg-slate-100 dark:bg-[#1e1f22] border-transparent dark:text-white focus:bg-white dark:focus:bg-[#383a40] focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl py-2 pl-9 pr-4 text-sm transition-all" placeholder="検索...">
                 </div>
-                <button id="btn-new-group" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 rounded-xl transition-colors hidden" title="新規グループ作成">
+                <button id="btn-new-group" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-[#383a40] dark:text-blue-400 dark:hover:bg-[#43464d] rounded-xl transition-colors hidden" title="新規グループ作成">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                 </button>
             </div>
@@ -98,12 +98,12 @@
         </aside>
 
         <!-- 右側チャットエリア -->
-        <main class="flex-1 flex flex-col h-full relative bg-white dark:bg-slate-950 md:border-l border-slate-100 dark:border-slate-800 transition-colors">
+        <main id="app-main" class="hidden md:flex flex-1 flex-col h-full relative bg-white dark:bg-[#313338] md:border-l border-slate-100 dark:border-[#1e1f22] transition-colors">
             
             <!-- チャットヘッダー -->
-            <header class="h-16 px-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0 z-10 sticky top-0">
+            <header class="h-16 px-4 bg-white/90 dark:bg-[#313338]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#1e1f22] flex justify-between items-center shrink-0 z-10 sticky top-0">
                 <div class="flex items-center gap-3">
-                    <button class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full" id="mobile-back-btn">
+                    <button class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#383a40] rounded-full" id="mobile-back-btn">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
                     <div class="relative" id="current-room-icon"></div>
@@ -131,8 +131,13 @@
             <!-- メッセージ表示エリア -->
             <div class="flex-1 overflow-y-auto p-4 sm:p-6 chat-bg relative" id="chat-messages"></div>
 
+            <!-- タイピングインジケーター -->
+            <div id="typing-indicator" class="absolute bottom-[72px] sm:bottom-[88px] left-4 bg-[#313338]/90 dark:bg-[#2b2d31]/90 backdrop-blur-md text-slate-600 dark:text-slate-300 text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm z-20 hidden pointer-events-none border border-slate-200 dark:border-white/5 transition-opacity">
+                誰かが入力中...
+            </div>
+
             <!-- 返信プレビューエリア -->
-            <div id="reply-preview" class="hidden bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-4 py-2 flex items-center justify-between">
+            <div id="reply-preview" class="hidden bg-slate-50 dark:bg-[#2b2d31] border-t border-slate-200 dark:border-[#1e1f22] px-4 py-2 flex items-center justify-between z-30 relative">
                 <div class="flex-1 min-w-0 border-l-4 border-blue-500 pl-3">
                     <p class="text-xs font-bold text-blue-600 dark:text-blue-400" id="reply-target-name">名前</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 truncate" id="reply-target-text">テキスト...</p>
@@ -143,8 +148,8 @@
             </div>
 
             <!-- 画像アップロードプレビュー -->
-            <div id="image-preview" class="hidden bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-4 py-2 flex items-center gap-3">
-                <img id="image-preview-img" src="" class="h-12 w-12 object-cover rounded-lg border border-slate-200">
+            <div id="image-preview" class="hidden bg-slate-50 dark:bg-[#2b2d31] border-t border-slate-200 dark:border-[#1e1f22] px-4 py-2 flex items-center gap-3 z-30 relative">
+                <img id="image-preview-img" src="" class="h-12 w-12 object-cover rounded-lg border border-slate-200 dark:border-transparent">
                 <div class="flex-1 text-sm text-slate-600 dark:text-slate-300">画像を添付中...</div>
                 <button id="cancel-image-btn" class="p-2 text-slate-400 hover:text-red-500">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -152,13 +157,13 @@
             </div>
 
             <!-- 絵文字パレット (絶対配置) -->
-            <div id="emoji-picker" class="hidden absolute bottom-20 left-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50 grid grid-cols-5 gap-1">
+            <div id="emoji-picker" class="hidden absolute bottom-[72px] sm:bottom-20 left-2 sm:left-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50 grid grid-cols-6 sm:grid-cols-5 gap-1 max-w-[95vw] overflow-x-auto">
                 <!-- JSで生成 -->
             </div>
 
             <!-- 入力エリア -->
-            <footer id="chat-footer" class="bg-white dark:bg-slate-900 p-2 sm:p-4 border-t border-slate-200 dark:border-slate-800 shrink-0">
-                <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-2 bg-slate-100 dark:bg-slate-800 rounded-3xl p-1.5 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+            <footer id="chat-footer" class="bg-white dark:bg-[#313338] p-2 sm:p-4 border-t border-slate-200 dark:border-[#1e1f22] shrink-0 z-30 relative">
+                <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-2 bg-slate-100 dark:bg-[#383a40] rounded-3xl p-1.5 border border-slate-200 dark:border-transparent focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                     
                     <button type="button" id="btn-emoji" class="p-2.5 text-slate-400 hover:text-amber-500 transition-colors shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -172,7 +177,7 @@
                     <textarea 
                         id="message-input" 
                         rows="1"
-                        class="flex-1 bg-transparent border-none px-2 py-3 text-sm sm:text-base focus:outline-none focus:ring-0 resize-none max-h-32 text-slate-800 dark:text-white placeholder-slate-400"
+                        class="flex-1 bg-transparent border-none px-2 py-3 text-[16px] focus:outline-none focus:ring-0 resize-none max-h-32 text-slate-800 dark:text-white placeholder-slate-400"
                         placeholder="メッセージを入力..."
                         disabled
                     ></textarea>
@@ -271,6 +276,7 @@
         // --- DOM Elements ---
         const D = {
             login: document.getElementById('login-screen'), app: document.getElementById('app-container'),
+            sidebar: document.getElementById('app-sidebar'), main: document.getElementById('app-main'),
             btnGoogle: document.getElementById('google-login-btn'),
             sidebarContent: document.getElementById('sidebar-content'), sidebarSearch: document.getElementById('sidebar-search'),
             tabRooms: document.getElementById('tab-rooms'), tabUsers: document.getElementById('tab-users'), tabAdmin: document.getElementById('tab-admin'),
@@ -284,7 +290,8 @@
             modalGroup: document.getElementById('modal-group'), groupMemberList: document.getElementById('group-member-list'), newGroupName: document.getElementById('new-group-name'),
             btnNewGroup: document.getElementById('btn-new-group'), broadcastToggle: document.getElementById('broadcast-toggle'), broadcastCheckbox: document.getElementById('broadcast-checkbox'),
             themeToggle: document.getElementById('theme-toggle-btn'),
-            btnChatSearch: document.getElementById('btn-chat-search'), chatSearchBar: document.getElementById('chat-search-bar'), chatSearchInput: document.getElementById('chat-search-input')
+            btnChatSearch: document.getElementById('btn-chat-search'), chatSearchBar: document.getElementById('chat-search-bar'), chatSearchInput: document.getElementById('chat-search-input'),
+            typingIndicator: document.getElementById('typing-indicator')
         };
 
         // --- Utils ---
@@ -311,6 +318,23 @@
             localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
         });
 
+        // 画面リサイズ時のレスポンシブ調整
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                D.sidebar.classList.remove('hidden'); D.sidebar.classList.add('flex');
+                D.main.classList.remove('hidden'); D.main.classList.add('flex');
+            } else {
+                // スマホサイズになったら、現在の表示状態に応じてどちらか一方のみ表示
+                if (!D.main.classList.contains('hidden') && D.sidebar.classList.contains('hidden')) {
+                    // チャット画面表示中ならそのまま
+                } else {
+                    // 基本はサイドバーを表示
+                    D.sidebar.classList.remove('hidden'); D.sidebar.classList.add('flex');
+                    D.main.classList.add('hidden'); D.main.classList.remove('flex');
+                }
+            }
+        });
+
         // --- App Logic ---
         function showAppScreen(user) {
             currentUser = user;
@@ -320,6 +344,14 @@
             setTimeout(() => D.login.classList.add('hidden'), 300);
             D.app.classList.remove('hidden'); D.app.classList.add('flex');
             D.msgInput.disabled = false; D.btnSend.disabled = false;
+
+            // スマホ向けレイアウトの初期化 (最初はサイドバーを表示)
+            if (window.innerWidth < 768) {
+                D.sidebar.classList.remove('hidden');
+                D.sidebar.classList.add('flex');
+                D.main.classList.remove('flex');
+                D.main.classList.add('hidden');
+            }
 
             if (isAdmin) D.tabAdmin.classList.remove('hidden');
             
@@ -411,6 +443,9 @@
                 allCustomRooms = []; snap.forEach(d => allCustomRooms.push({ id: d.id, ...d.data() }));
                 renderSidebar();
             });
+            
+            // 毎秒タイピングインジケーターの表示を更新
+            setInterval(updateTypingIndicatorUI, 1000);
         }
 
         function calculateUnread() {
@@ -456,8 +491,8 @@
             D.broadcastToggle.classList.toggle('hidden', !isAdmin);
             
             if (window.innerWidth < 768) {
-                document.querySelector('aside').classList.add('hidden');
-                document.querySelector('main').classList.remove('hidden'); document.querySelector('main').classList.add('flex');
+                D.sidebar.classList.add('hidden'); D.sidebar.classList.remove('flex');
+                D.main.classList.remove('hidden'); D.main.classList.add('flex');
             }
             
             cancelReply(); cancelImage();
@@ -547,17 +582,36 @@
                 });
             } else if (currentTab === 'admin' && isAdmin) {
                 html += `
-                    <div onclick="selectRoom('admin_all', '全ルーム監視', '管理者')" class="flex items-center gap-3 p-3 rounded-xl cursor-pointer ${currentRoomId==='admin_all'?'bg-indigo-50 border border-indigo-100':'hover:bg-slate-50'}">
-                        <div class="w-12 h-12 rounded-full bg-indigo-600 text-white flex items-center justify-center">👁️</div>
-                        <div class="flex-1 min-w-0 dark:text-white"><h3 class="text-sm font-bold truncate">すべてのログ</h3></div>
-                    </div><div class="px-3 pt-4 pb-1 text-xs font-bold text-slate-400">ユーザー管理</div>`;
+                    <div class="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl mb-4 border border-indigo-100 dark:border-indigo-800/50 mx-2 mt-2">
+                        <h3 class="text-sm font-bold text-indigo-800 dark:text-indigo-300 mb-1">管理者ダッシュボード</h3>
+                        <p class="text-[11px] text-indigo-600/80 dark:text-indigo-400/80 leading-snug">全ユーザー・ルームの監視とBAN管理が可能です。</p>
+                    </div>
+                    <div onclick="selectRoom('admin_all', '全ルーム監視', '管理者')" class="mx-2 flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all ${currentRoomId==='admin_all'?'bg-indigo-600 text-white shadow-md':'bg-white dark:bg-[#383a40] hover:bg-indigo-50 dark:hover:bg-[#43464d] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'}">
+                        <div class="w-11 h-11 rounded-full ${currentRoomId==='admin_all'?'bg-white/20':'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400'} flex items-center justify-center shrink-0">👁️</div>
+                        <div class="flex-1 min-w-0"><h3 class="text-sm font-bold truncate">すべてのログを監視</h3></div>
+                    </div>
+                    <div class="px-3 pt-6 pb-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">ユーザー管理 (${allUsers.length}名)</div>
+                    <div class="space-y-1 mx-2">`;
                 allUsers.forEach(u => {
+                    const avatar = u.photoURL ? `<img src="${escapeHtml(u.photoURL)}" class="w-full h-full object-cover">` : `<span class="font-bold">${u.displayName.charAt(0)}</span>`;
                     html += `
-                        <div class="flex items-center gap-2 p-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg">
-                            <div class="flex-1 min-w-0 dark:text-white text-sm">${escapeHtml(u.displayName)}</div>
-                            <button onclick="toggleBan('${u.uid}', ${u.banned})" class="px-2 py-1 text-[10px] rounded font-bold ${u.banned?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600 hover:bg-red-500 hover:text-white'}">${u.banned?'BAN解除':'BANする'}</button>
+                        <div class="flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-[#383a40] rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-white/5">
+                            <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-[#1e1f22] text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 overflow-hidden relative">
+                                ${avatar} ${u.isOnline ? `<div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#2b2d31] rounded-full"></div>` : ''}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-bold dark:text-white truncate flex items-center gap-1">
+                                    ${escapeHtml(u.displayName)} 
+                                    ${u.banned?'<span class="text-red-500 text-[10px] px-1 bg-red-100 dark:bg-red-900/40 rounded">BAN</span>':''}
+                                </div>
+                                <div class="text-[10px] text-slate-400 truncate">${u.email || 'ゲスト'}</div>
+                            </div>
+                            <button onclick="toggleBan('${u.uid}', ${u.banned})" class="px-3 py-1.5 text-[11px] rounded-lg font-bold transition-colors ${u.banned?'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-300':'bg-slate-100 text-slate-600 hover:bg-red-500 hover:text-white dark:bg-[#1e1f22] dark:text-slate-400 dark:hover:bg-red-600 dark:hover:text-white'}">
+                                ${u.banned?'BAN解除':'BANする'}
+                            </button>
                         </div>`;
                 });
+                html += `</div>`;
             }
             D.sidebarContent.innerHTML = html + '</div>';
         }
@@ -684,7 +738,7 @@
                             <div class="flex flex-col items-start min-w-0">
                                 ${nameLabel}
                                 <div class="flex items-end group">
-                                    <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-[1.2rem] rounded-tl-[4px] px-3.5 py-2 text-[15px] bubble-shadow break-words border border-slate-100/50 dark:border-slate-700/50">
+                                    <div class="bg-white dark:bg-[#383a40] text-slate-800 dark:text-white rounded-[1.2rem] rounded-tl-[4px] px-3.5 py-2 text-[15px] bubble-shadow break-words border border-slate-100/50 dark:border-transparent">
                                         ${replyHtml} ${textHtml} ${imgHtml}
                                     </div>
                                     <span class="text-[10px] text-slate-400 ml-1 mb-1 shrink-0">${time}</span>
@@ -727,6 +781,47 @@
         D.btnEmoji.addEventListener('click', () => D.emojiPicker.classList.toggle('hidden'));
         D.emojiPicker.innerHTML = EMOJIS.map(e => `<button type="button" class="text-xl p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded" onclick="insertEmoji('${e}')">${e}</button>`).join('');
         window.insertEmoji = function(e) { D.msgInput.value += e; D.emojiPicker.classList.add('hidden'); D.msgInput.focus(); D.btnSend.disabled = false; };
+
+        // タイピング状態の送信・管理
+        let typingTimeout;
+        D.msgInput.addEventListener('input', () => { 
+            D.btnSend.disabled = !D.msgInput.value.trim() && !pendingImageFile;
+            
+            if (currentUser && currentRoomId !== 'admin_all') {
+                if (!typingTimeout) {
+                    updateDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), {
+                        typing: { roomId: currentRoomId, time: Date.now() }
+                    }).catch(()=>{});
+                }
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    updateDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { typing: null }).catch(()=>{});
+                    typingTimeout = null;
+                }, 3000); // 3秒間入力がなければ停止
+            }
+        });
+
+        // タイピングUIの表示更新
+        function updateTypingIndicatorUI() {
+            if (currentRoomId === 'admin_all') {
+                D.typingIndicator.classList.add('hidden'); return;
+            }
+            const now = Date.now();
+            const typingUsers = allUsers.filter(u => 
+                u.uid !== currentUser?.uid && 
+                u.typing && 
+                u.typing.roomId === currentRoomId && 
+                (now - u.typing.time) < 4000 // 4秒以内の更新なら有効とする
+            );
+            
+            if (typingUsers.length > 0) {
+                const names = typingUsers.map(u => u.displayName).join('、');
+                D.typingIndicator.innerHTML = `<span class="animate-pulse mr-1">💬</span> ${escapeHtml(names)} が入力中...`;
+                D.typingIndicator.classList.remove('hidden', 'opacity-0');
+            } else {
+                D.typingIndicator.classList.add('hidden', 'opacity-0');
+            }
+        }
 
         D.chatForm.addEventListener('submit', async e => {
             e.preventDefault();
@@ -804,8 +899,8 @@
         });
 
         document.getElementById('mobile-back-btn').addEventListener('click', () => {
-            document.querySelector('aside').classList.remove('hidden');
-            document.querySelector('main').classList.add('hidden'); document.querySelector('main').classList.remove('flex');
+            D.sidebar.classList.remove('hidden'); D.sidebar.classList.add('flex');
+            D.main.classList.add('hidden'); D.main.classList.remove('flex');
         });
 
         setupFirebase();
