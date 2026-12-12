@@ -2,193 +2,249 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Firebase Google Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Modern Realtime Chat</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
         }
         /* カスタムスクロールバー */
-        ::-webkit-scrollbar {
-            width: 6px;
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* チャット背景のパターン */
+        .chat-bg {
+            background-color: #e5ddd5;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h2V0h2v20h2V0h2v20h2V0h2v20h2V0h2v20h2v2H20v-1.5zM0 20h2v20H0V20zm4 0h2v20H4V20zm4 0h2v20H8V20zm4 0h2v20h-2V20zm4 0h2v20h-2V20zm4 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2z' fill='%23d1c8c0' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
         }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+        
+        .bubble-shadow {
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
         }
     </style>
 </head>
-<body class="bg-slate-100 h-[100dvh] overflow-hidden text-slate-800 antialiased select-none sm:select-auto">
+<body class="h-[100dvh] overflow-hidden text-slate-800 antialiased flex flex-col md:flex-row select-none sm:select-auto">
 
+    <!-- ========================================== -->
     <!-- ログイン画面 -->
-    <div id="login-screen" class="flex flex-col items-center justify-center h-full px-4 bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div class="text-center p-8 rounded-3xl shadow-xl border border-slate-100 bg-white/90 backdrop-blur-md max-w-md w-full">
-            <!-- アプリアイコン -->
-            <div class="w-16 h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-blue-600/20">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- ========================================== -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-blue-50 transition-opacity duration-300">
+        <div class="text-center p-8 sm:p-10 rounded-[2rem] shadow-2xl shadow-indigo-100 border border-white bg-white/70 backdrop-blur-xl max-w-md w-full">
+            <div class="w-20 h-20 bg-gradient-to-tr from-blue-600 to-indigo-500 text-white rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/30 transform rotate-3">
+                <svg class="w-10 h-10 -rotate-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
                 </svg>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Realtime Chat</h1>
-            <p class="text-sm text-slate-500 mb-6">Googleアカウントでログインしてチャットを始めましょう</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">Nexus Chat</h1>
+            <p class="text-sm text-slate-500 mb-8 font-medium">シームレスでリアルタイムなコミュニケーション</p>
 
-            <!-- 接続ステータス表示 -->
-            <div id="login-status-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 mb-6">
-                <span id="login-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                <span id="login-status-text">接続状態を確認中...</span>
+            <div id="login-status-badge" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 mb-8">
+                <span id="login-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="login-status-text">サーバーに接続中...</span>
             </div>
 
-            <!-- Googleログインボタン -->
-            <button id="google-login-btn" class="w-full flex items-center justify-center gap-3 bg-white border border-slate-300 rounded-2xl px-6 py-3.5 font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.99] transition-all shadow-sm mb-3">
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+            <button id="google-login-btn" class="w-full flex items-center justify-center gap-3 bg-white border-2 border-slate-100 rounded-2xl px-6 py-4 font-bold text-slate-700 hover:border-blue-100 hover:bg-blue-50/50 hover:shadow-md active:scale-[0.98] transition-all mb-4">
+                <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                <span>Googleでログイン</span>
+                <span>Googleでサインイン</span>
             </button>
 
-            <!-- ゲストログインボタン -->
-            <button id="guest-login-btn" class="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-2xl px-6 py-3 text-sm font-medium transition-colors mb-6">
-                <span>ゲストとして入室（動作確認用）</span>
+            <button id="guest-login-btn" class="w-full flex items-center justify-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-2xl px-6 py-3.5 text-sm font-medium transition-colors mb-6 active:scale-[0.98]">
+                <span>または ゲストとして入室</span>
             </button>
 
-            <!-- Firebase設定ボタン -->
-            <div class="pt-4 border-t border-slate-100">
-                <button id="open-config-btn-login" class="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors p-2 rounded-lg hover:bg-blue-50">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    </svg>
-                    <span>Firebase設定を変更する</span>
-                </button>
-            </div>
+            <button id="open-config-btn-login" class="text-xs font-medium text-slate-400 hover:text-blue-600 transition-colors underline underline-offset-2">
+                開発者用: Firebase設定
+            </button>
         </div>
     </div>
 
-    <!-- チャット画面 -->
-    <div id="chat-screen" class="hidden flex-col h-full max-w-5xl mx-auto bg-white shadow-xl sm:border-x border-slate-200">
-        <!-- ヘッダー -->
-        <header class="bg-blue-600 text-white px-4 py-3 shadow-md flex justify-between items-center shrink-0 z-10">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 bg-white/15 rounded-xl flex items-center justify-center">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"></path>
-                    </svg>
+    <!-- ========================================== -->
+    <!-- メインアプリ画面 -->
+    <!-- ========================================== -->
+    <div id="app-container" class="hidden w-full h-full flex-col md:flex-row bg-white relative">
+        
+        <!-- 左側サイドバー（デスクトップ時のみ表示、またはトグル） -->
+        <aside class="w-full md:w-[320px] lg:w-[380px] h-full border-r border-slate-200 bg-white flex flex-col shrink-0 hidden md:flex z-20">
+            <!-- 自分のプロフィール・ヘッダー -->
+            <div class="h-16 px-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div id="my-profile-sidebar" class="flex items-center gap-3">
+                    <!-- アバター挿入位置 -->
                 </div>
-                <div>
-                    <h1 class="text-base sm:text-lg font-bold leading-tight">チャットルーム</h1>
-                    <p id="chat-mode-label" class="text-[11px] text-blue-100 leading-tight">接続中...</p>
+                <div class="flex gap-1">
+                    <button id="logout-btn" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors" title="ログアウト">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 検索バー -->
+            <div class="p-3">
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input type="text" class="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl py-2 pl-9 pr-4 text-sm transition-all" placeholder="チャットを検索...">
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button id="open-config-btn-chat" title="Firebase設定" class="p-2 rounded-full hover:bg-blue-700 text-blue-100 hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    </svg>
-                </button>
-                <div id="user-info" class="flex items-center gap-2"></div>
+            <!-- ルーム一覧（ダミー） -->
+            <div class="flex-1 overflow-y-auto">
+                <div class="p-3 space-y-1">
+                    <div class="flex items-center gap-3 p-3 rounded-xl bg-blue-50 cursor-pointer">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-sm shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-baseline mb-0.5">
+                                <h3 class="text-sm font-bold text-slate-900 truncate">グローバルルーム</h3>
+                                <span class="text-[10px] text-blue-600 font-medium">現在</span>
+                            </div>
+                            <p class="text-xs text-blue-600 truncate font-medium">公開チャットに参加中</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </header>
+        </aside>
 
-        <!-- チャット表示エリア -->
-        <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50" id="chat-messages">
-            <div class="flex flex-col justify-center items-center h-full text-slate-400 gap-2" id="loading-indicator">
-                <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                <span class="text-sm">メッセージを読み込み中...</span>
+        <!-- 右側チャットエリア -->
+        <main class="flex-1 flex flex-col h-full relative bg-white md:border-l border-slate-100">
+            <!-- チャットヘッダー -->
+            <header class="h-16 px-4 bg-white/90 backdrop-blur-md border-b border-slate-200 flex justify-between items-center shrink-0 z-10 sticky top-0">
+                <div class="flex items-center gap-3">
+                    <button class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-full" id="mobile-back-btn">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <div class="relative">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">グローバルルーム</h2>
+                        <p id="chat-mode-label" class="text-[11px] text-slate-500 leading-tight">メンバー多数</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <button class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors hidden sm:block">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </button>
+                    <button id="open-config-btn-chat" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors" title="設定">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- メッセージ表示エリア -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 chat-bg relative" id="chat-messages">
+                <div class="flex flex-col justify-center items-center h-full text-slate-500 gap-3" id="loading-indicator">
+                    <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                    <span class="text-sm font-medium">メッセージを同期中...</span>
+                </div>
             </div>
+
+            <!-- 入力エリア -->
+            <footer class="bg-white p-2 sm:p-4 border-t border-slate-200 shrink-0">
+                <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-2 bg-slate-100 rounded-3xl p-1.5 border border-slate-200 focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-300 transition-all">
+                    
+                    <!-- 添付ファイルボタン (UIのみ) -->
+                    <button type="button" class="p-2.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-full shrink-0 transition-colors hidden sm:block" onclick="showToast('画像添付機能は現在準備中です')">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+                    </button>
+
+                    <textarea 
+                        id="message-input" 
+                        rows="1"
+                        class="flex-1 bg-transparent border-none px-3 py-3 text-sm sm:text-base focus:outline-none focus:ring-0 resize-none max-h-32 text-slate-800 placeholder-slate-400"
+                        placeholder="メッセージを入力... (Shift+Enterで改行)"
+                        disabled
+                    ></textarea>
+
+                    <!-- 絵文字ボタン (UIのみ) -->
+                    <button type="button" class="p-2.5 text-slate-400 hover:text-yellow-500 hover:bg-white rounded-full shrink-0 transition-colors hidden sm:block" onclick="showToast('絵文字ピッカーは準備中です')">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </button>
+
+                    <!-- 送信ボタン -->
+                    <button 
+                        type="submit" 
+                        id="send-button"
+                        class="bg-blue-600 text-white rounded-full p-3 hover:bg-blue-700 active:scale-90 disabled:opacity-50 disabled:bg-slate-400 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm"
+                        disabled
+                    >
+                        <svg class="w-5 h-5 translate-x-[1px] translate-y-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </button>
+                </form>
+            </footer>
         </main>
-
-        <!-- メッセージ入力エリア -->
-        <footer class="bg-white p-3 sm:p-4 border-t border-slate-200 shrink-0">
-            <form id="chat-form" class="flex items-end gap-2">
-                <textarea 
-                    id="message-input" 
-                    rows="1"
-                    class="flex-1 border border-slate-300 rounded-2xl px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all resize-none max-h-32"
-                    placeholder="メッセージを入力... (Enterで送信 / Shift+Enterで改行)"
-                    disabled
-                ></textarea>
-                <button 
-                    type="submit" 
-                    id="send-button"
-                    class="bg-blue-600 text-white rounded-2xl px-5 py-2.5 font-semibold hover:bg-blue-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 shrink-0 shadow-sm"
-                    disabled
-                >
-                    <span>送信</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                    </svg>
-                </button>
-            </form>
-        </footer>
     </div>
 
-    <!-- Firebase設定モーダル -->
-    <div id="config-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-7 border border-slate-100">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-lg font-bold text-slate-900">Firebase 設定 (firebaseConfig)</h2>
-                <button id="close-config-btn" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
+    <!-- ========================================== -->
+    <!-- 設定モーダル (開発者用) -->
+    <!-- ========================================== -->
+    <div id="config-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="bg-white rounded-[2rem] shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-white transform scale-95 transition-transform duration-300" id="config-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-900">Firebase設定</h2>
+                <button id="close-config-btn" class="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
-            <p class="text-xs sm:text-sm text-slate-600 mb-3 leading-relaxed">
-                別のFirebaseプロジェクトに切り替える場合は、<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">firebaseConfig</code> の中身を貼り付けてください。
-            </p>
             <textarea 
                 id="config-textarea" 
-                rows="7" 
-                class="w-full font-mono text-xs bg-slate-50 border border-slate-300 rounded-2xl p-3.5 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 mb-4"
+                rows="8" 
+                class="w-full font-mono text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 mb-6 resize-none"
                 placeholder='{
   apiKey: "AIzaSy...",
-  authDomain: "your-project.firebaseapp.com",
   projectId: "your-project",
-  storageBucket: "your-project.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abcdef"
+  ...
 }'
             ></textarea>
-            <div class="flex justify-between items-center gap-2">
-                <button id="reset-config-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 transition-colors">
-                    初期設定に戻す
+            <div class="flex justify-between items-center">
+                <button id="reset-config-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors">
+                    デフォルトに戻す
                 </button>
                 <div class="flex gap-2">
-                    <button id="cancel-config-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                    <button id="cancel-config-btn" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
                         キャンセル
                     </button>
-                    <button id="apply-config-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm">
-                        設定を反映して接続
+                    <button id="apply-config-btn" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-500/30">
+                        保存して再接続
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 通知用トースト（alertの代わり） -->
-    <div id="toast-message" class="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-sm px-5 py-3 rounded-2xl shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 max-w-[90vw] text-center">
-        通知メッセージ
+    <!-- ========================================== -->
+    <!-- トースト通知 -->
+    <!-- ========================================== -->
+    <div id="toast-message" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800/95 backdrop-blur text-white text-sm font-medium px-6 py-3.5 rounded-full shadow-2xl opacity-0 translate-y-4 pointer-events-none transition-all duration-400 z-[100] max-w-[90vw] text-center flex items-center gap-2">
+        <span id="toast-icon"></span>
+        <span id="toast-text">通知</span>
     </div>
 
+    <!-- ========================================== -->
     <!-- Firebase連携ロジック -->
+    <!-- ========================================== -->
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
@@ -205,14 +261,14 @@
             collection,
             addDoc,
             deleteDoc,
+            updateDoc,
             doc,
             onSnapshot,
-            serverTimestamp
+            serverTimestamp,
+            increment
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
-        // ▼ ご自身のFirebaseプロジェクト設定（stage-plot26）
-        // =========================================================================
+        // プロジェクト設定 (stage-plot26)
         const CUSTOM_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDzHWwCI_MDh5qJDPJY4YcYR6sGyKI7cME",
             authDomain: "stage-plot26.firebaseapp.com",
@@ -221,10 +277,9 @@
             messagingSenderId: "818529840234",
             appId: "1:818529840234:web:dfed9f20b1e21ac8932e13"
         };
+        const STORAGE_KEY = 'custom_firebase_chat_config_v2';
 
-        const STORAGE_KEY = 'custom_firebase_chat_config_v1';
-
-        // アプリ状態管理
+        // アプリ状態
         let app = null;
         let auth = null;
         let db = null;
@@ -232,121 +287,107 @@
         let unsubscribeMessages = null;
         let isDemoMode = false;
         let demoMessages = [
-            {
-                id: 'welcome-1',
-                uid: 'system-bot',
-                displayName: 'システムガイド',
-                photoURL: '',
-                text: 'チャットルームへようこそ！メッセージを入力して送信してみてください。',
-                createdAt: Date.now() - 60000
-            }
+            { id: 'welcome-1', uid: 'system', displayName: 'System', photoURL: '', text: 'Nexus Chatへようこそ！新しくなったUIをお楽しみください。', createdAt: Date.now() - 100000, likes: 5 },
+            { id: 'welcome-2', uid: 'system', displayName: 'System', photoURL: '', text: 'メッセージの右下にあるハートアイコンで「いいね」ができます❤️', createdAt: Date.now() - 50000, likes: 0 }
         ];
 
-        // DOM要素の取得
-        const loginScreen = document.getElementById('login-screen');
-        const chatScreen = document.getElementById('chat-screen');
-        const loginStatusBadge = document.getElementById('login-status-badge');
-        const loginStatusDot = document.getElementById('login-status-dot');
-        const loginStatusText = document.getElementById('login-status-text');
-        const chatModeLabel = document.getElementById('chat-mode-label');
-        const googleLoginBtn = document.getElementById('google-login-btn');
-        const guestLoginBtn = document.getElementById('guest-login-btn');
-        const userInfoContainer = document.getElementById('user-info');
-        const chatMessages = document.getElementById('chat-messages');
-        const chatForm = document.getElementById('chat-form');
-        const messageInput = document.getElementById('message-input');
-        const sendButton = document.getElementById('send-button');
-        const toastEl = document.getElementById('toast-message');
+        // DOM Elements
+        const DOM = {
+            login: document.getElementById('login-screen'),
+            app: document.getElementById('app-container'),
+            statusBadge: document.getElementById('login-status-badge'),
+            statusDot: document.getElementById('login-status-dot'),
+            statusText: document.getElementById('login-status-text'),
+            btnGoogle: document.getElementById('google-login-btn'),
+            btnGuest: document.getElementById('guest-login-btn'),
+            myProfileSidebar: document.getElementById('my-profile-sidebar'),
+            btnLogout: document.getElementById('logout-btn'),
+            chatMessages: document.getElementById('chat-messages'),
+            chatForm: document.getElementById('chat-form'),
+            msgInput: document.getElementById('message-input'),
+            btnSend: document.getElementById('send-button'),
+            toast: document.getElementById('toast-message'),
+            toastText: document.getElementById('toast-text'),
+            toastIcon: document.getElementById('toast-icon'),
+            modal: document.getElementById('config-modal'),
+            modalContent: document.getElementById('config-modal-content'),
+            btnOpenConfigL: document.getElementById('open-config-btn-login'),
+            btnOpenConfigC: document.getElementById('open-config-btn-chat'),
+            textareaConfig: document.getElementById('config-textarea'),
+            btnMobileBack: document.getElementById('mobile-back-btn')
+        };
 
-        // 設定モーダル関連DOM
-        const configModal = document.getElementById('config-modal');
-        const configTextarea = document.getElementById('config-textarea');
-        const openConfigBtnLogin = document.getElementById('open-config-btn-login');
-        const openConfigBtnChat = document.getElementById('open-config-btn-chat');
-        const closeConfigBtn = document.getElementById('close-config-btn');
-        const cancelConfigBtn = document.getElementById('cancel-config-btn');
-        const applyConfigBtn = document.getElementById('apply-config-btn');
-        const resetConfigBtn = document.getElementById('reset-config-btn');
-
-        // トースト通知表示
+        // --- UI Utilities ---
         let toastTimer = null;
         function showToast(message, type = 'info') {
-            toastEl.textContent = message;
-            toastEl.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 text-white text-sm px-5 py-3 rounded-2xl shadow-lg transition-all duration-300 z-50 max-w-[90vw] text-center';
+            DOM.toastText.textContent = message;
+            
+            // Icon & Color Setup
+            let iconSvg = '';
+            let bgClass = 'bg-slate-800/95';
+            
             if (type === 'error') {
-                toastEl.classList.add('bg-red-600');
+                bgClass = 'bg-red-600/95';
+                iconSvg = '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
             } else if (type === 'success') {
-                toastEl.classList.add('bg-emerald-600');
-            } else {
-                toastEl.classList.add('bg-slate-800');
+                bgClass = 'bg-emerald-600/95';
+                iconSvg = '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
             }
-            toastEl.classList.remove('opacity-0', 'pointer-events-none');
+            
+            DOM.toastIcon.innerHTML = iconSvg;
+            DOM.toast.className = `fixed bottom-6 left-1/2 transform -translate-x-1/2 text-white text-sm font-medium px-5 py-3 rounded-full shadow-2xl transition-all duration-300 z-[100] max-w-[90vw] text-center flex items-center gap-2 ${bgClass}`;
+            
+            // Animate In
+            requestAnimationFrame(() => {
+                DOM.toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            });
+            
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                toastEl.classList.add('opacity-0', 'pointer-events-none');
-            }, 3500);
+                DOM.toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }, 4000);
         }
 
-        // HTMLエスケープ（XSS防止）
-        function escapeHtml(str) {
+        const escapeHtml = (str) => {
             if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
+            return String(str).replace(/[&<>"']/g, match => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            })[match]);
+        };
 
-        // 時刻フォーマット
-        function formatTime(createdAt) {
-            if (!createdAt) return '送信中...';
-            let date;
-            if (typeof createdAt.toDate === 'function') {
-                date = createdAt.toDate();
-            } else if (createdAt instanceof Date) {
-                date = createdAt;
-            } else if (typeof createdAt === 'number') {
-                date = new Date(createdAt);
-            } else {
-                return '';
-            }
-            const hours = String(date.getHours()).padStart(2, '0');
-            const minutes = String(date.getMinutes()).padStart(2, '0');
-            return `${hours}:${minutes}`;
-        }
+        const formatTime = (createdAt) => {
+            if (!createdAt) return '';
+            let date = typeof createdAt.toDate === 'function' ? createdAt.toDate() :
+                       createdAt instanceof Date ? createdAt :
+                       new Date(createdAt);
+            return `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+        };
 
-        // ソート用のミリ秒変換
-        function getMillis(createdAt) {
+        const getMillis = (createdAt) => {
             if (!createdAt) return Date.now();
             if (typeof createdAt.toMillis === 'function') return createdAt.toMillis();
             if (createdAt instanceof Date) return createdAt.getTime();
-            if (typeof createdAt === 'number') return createdAt;
-            return Date.now();
-        }
+            return typeof createdAt === 'number' ? createdAt : Date.now();
+        };
 
-        // ステータスバッジの更新
-        function updateStatusBadge(text, state) {
-            loginStatusText.textContent = text;
-            loginStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border mb-6';
-            loginStatusDot.className = 'w-2 h-2 rounded-full';
+        const updateStatus = (text, state) => {
+            DOM.statusText.textContent = text;
+            DOM.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border mb-8 transition-colors duration-300 ';
+            DOM.statusDot.className = 'w-2.5 h-2.5 rounded-full ';
 
             if (state === 'ready') {
-                loginStatusBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
-                loginStatusDot.classList.add('bg-emerald-500');
-            } else if (state === 'demo') {
-                loginStatusBadge.classList.add('bg-blue-50', 'text-blue-700', 'border-blue-200');
-                loginStatusDot.classList.add('bg-blue-500');
+                DOM.statusBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                DOM.statusDot.classList.add('bg-emerald-500');
             } else if (state === 'error') {
-                loginStatusBadge.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
-                loginStatusDot.classList.add('bg-red-500');
+                DOM.statusBadge.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                DOM.statusDot.classList.add('bg-red-500');
             } else {
-                loginStatusBadge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
-                loginStatusDot.classList.add('bg-amber-500', 'animate-pulse');
+                DOM.statusBadge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                DOM.statusDot.classList.add('bg-amber-500', 'animate-pulse');
             }
-        }
+        };
 
-        // 有効なFirebase設定を取得
+        // --- Config Management ---
         function getActiveConfig() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
@@ -354,98 +395,47 @@
                     const parsed = JSON.parse(saved);
                     if (parsed && parsed.apiKey) return parsed;
                 }
-            } catch (e) {
-                console.warn('Saved config parse error:', e);
-            }
-
-            if (CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey) {
-                return CUSTOM_FIREBASE_CONFIG;
-            }
-
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                return typeof __firebase_config === 'string'
-                    ? JSON.parse(__firebase_config)
-                    : __firebase_config;
-            }
-
-            return null;
+            } catch (e) {}
+            return CUSTOM_FIREBASE_CONFIG;
         }
 
-        // 貼り付けられたfirebaseConfigテキストをパース
-        function parseConfigInput(rawText) {
-            const trimmed = rawText.trim();
-            if (!trimmed) return null;
-            // "const firebaseConfig = { ... };" の形式から波括弧の中身を抽出
-            const startIdx = trimmed.indexOf('{');
-            const endIdx = trimmed.lastIndexOf('}');
-            if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-                throw new Error('有効なオブジェクト形式 ({ ... }) が見つかりません');
-            }
-            const objBody = trimmed.slice(startIdx, endIdx + 1);
-            // キーにダブルクォーテーションを補完してJSON化を試みる
-            const jsonLike = objBody
-                .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-                .replace(/'/g, '"')
-                .replace(/,\s*}/g, '}');
-            const parsed = JSON.parse(jsonLike);
-            if (!parsed.apiKey || !parsed.projectId) {
-                throw new Error('apiKey と projectId は必須です');
-            }
-            return parsed;
-        }
-
-        // ログイン画面を表示
+        // --- Navigation ---
         function showLoginScreen() {
-            if (unsubscribeMessages) {
-                unsubscribeMessages();
-                unsubscribeMessages = null;
-            }
+            if (unsubscribeMessages) { unsubscribeMessages(); unsubscribeMessages = null; }
             currentUser = null;
-            chatScreen.classList.add('hidden');
-            chatScreen.classList.remove('flex');
-            loginScreen.classList.remove('hidden');
-            loginScreen.classList.add('flex');
-            messageInput.disabled = true;
-            sendButton.disabled = true;
+            DOM.app.classList.add('hidden');
+            DOM.login.classList.remove('opacity-0', 'pointer-events-none');
+            DOM.msgInput.disabled = true;
+            DOM.btnSend.disabled = true;
         }
 
-        // チャット画面を表示
-        function showChatScreen(user) {
+        function showAppScreen(user) {
             currentUser = user;
-            loginScreen.classList.add('hidden');
-            loginScreen.classList.remove('flex');
-            chatScreen.classList.remove('hidden');
-            chatScreen.classList.add('flex');
+            DOM.login.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => DOM.login.classList.add('hidden'), 300); // 遷移アニメーション後非表示
+            DOM.app.classList.remove('hidden');
+            DOM.app.classList.add('flex'); // h-[100dvh] layout
+            
+            DOM.msgInput.disabled = false;
+            DOM.btnSend.disabled = false;
 
-            messageInput.disabled = false;
-            sendButton.disabled = false;
-
-            const displayName = user.displayName || (user.isAnonymous ? 'ゲストユーザー' : 'ユーザー');
-            const photoURL = user.photoURL || '';
-            const initial = displayName.charAt(0).toUpperCase();
-
-            chatModeLabel.textContent = isDemoMode
-                ? 'ローカルプレビューモード'
-                : `接続中: ${app.options.projectId}`;
-
-            const avatarHtml = photoURL
-                ? `<img src="${escapeHtml(photoURL)}" alt="${escapeHtml(displayName)}" class="w-8 h-8 rounded-full object-cover border border-white/40" onerror="this.style.display='none'">`
-                : `<div class="w-8 h-8 rounded-full bg-white/20 text-white font-bold text-xs flex items-center justify-center border border-white/30">${escapeHtml(initial)}</div>`;
-
-            userInfoContainer.innerHTML = `
-                <div class="flex items-center gap-2 bg-blue-700/60 px-2.5 py-1 rounded-full">
-                    ${avatarHtml}
-                    <span class="text-xs sm:text-sm font-medium max-w-[100px] sm:max-w-[140px] truncate">${escapeHtml(displayName)}</span>
+            const name = user.displayName || (user.isAnonymous ? 'ゲスト' : 'ユーザー');
+            const initial = name.charAt(0).toUpperCase();
+            
+            // Sidebar Profile Update
+            const avatar = user.photoURL 
+                ? `<img src="${escapeHtml(user.photoURL)}" class="w-10 h-10 rounded-full object-cover shadow-sm border border-slate-200">`
+                : `<div class="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shadow-sm">${escapeHtml(initial)}</div>`;
+            
+            DOM.myProfileSidebar.innerHTML = `
+                ${avatar}
+                <div class="flex flex-col">
+                    <span class="text-sm font-bold text-slate-800">${escapeHtml(name)}</span>
+                    <span class="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>オンライン
+                    </span>
                 </div>
-                <button id="logout-btn" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full font-medium transition-colors">
-                    ログアウト
-                </button>
             `;
-
-            const logoutBtn = document.getElementById('logout-btn');
-            if (logoutBtn) {
-                logoutBtn.addEventListener('click', handleLogout);
-            }
 
             if (isDemoMode) {
                 renderMessages(demoMessages);
@@ -454,8 +444,77 @@
             }
         }
 
-        // ログアウト処理
-        async function handleLogout() {
+        // --- Authentication ---
+        async function setupFirebase() {
+            const config = getActiveConfig();
+            try {
+                const existing = getApps();
+                for (const app of existing) await deleteApp(app);
+
+                app = initializeApp(config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                isDemoMode = false;
+                
+                updateStatus('Firebase 接続完了', 'ready');
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) showAppScreen(user);
+                    else showLoginScreen();
+                });
+            } catch (error) {
+                console.error(error);
+                isDemoMode = true;
+                updateStatus('接続エラー (ローカルモード待機)', 'error');
+                showToast('データベースに接続できません。ゲストとしてお試しください。', 'error');
+            }
+        }
+
+        DOM.btnGoogle.addEventListener('click', async () => {
+            if (isDemoMode || !auth) {
+                loginAsDemo('テストユーザー');
+                return;
+            }
+            try {
+                DOM.btnGoogle.disabled = true;
+                DOM.btnGoogle.classList.add('opacity-70');
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+                showToast('ログインしました', 'success');
+            } catch (error) {
+                console.error(error);
+                // 重要: ここで勝手に匿名ログインしない！
+                if (error.code === 'auth/popup-closed-by-user') {
+                    showToast('ログインがキャンセルされました');
+                } else if (error.code === 'auth/popup-blocked' || error.code === 'auth/unauthorized-domain') {
+                    showToast('ポップアップがブロックされました。別タブで開くか、ゲストログインをお試しください。', 'error');
+                } else {
+                    showToast('ログインエラー: ' + error.message, 'error');
+                }
+            } finally {
+                DOM.btnGoogle.disabled = false;
+                DOM.btnGoogle.classList.remove('opacity-70');
+            }
+        });
+
+        DOM.btnGuest.addEventListener('click', async () => {
+            if (isDemoMode || !auth) {
+                loginAsDemo('ゲスト');
+                return;
+            }
+            try {
+                DOM.btnGuest.disabled = true;
+                await signInAnonymously(auth);
+                showToast('ゲストとして参加しました', 'success');
+            } catch (e) {
+                isDemoMode = true;
+                loginAsDemo('ゲスト (ローカル)');
+            } finally {
+                DOM.btnGuest.disabled = false;
+            }
+        });
+
+        DOM.btnLogout.addEventListener('click', async () => {
             if (isDemoMode) {
                 showLoginScreen();
                 showToast('ログアウトしました');
@@ -463,354 +522,270 @@
             }
             try {
                 await signOut(auth);
-                showToast('ログアウトしました');
-            } catch (error) {
-                console.error('Logout error:', error);
-                showToast('ログアウトに失敗しました', 'error');
+            } catch (e) {
+                showToast('ログアウト失敗', 'error');
             }
-        }
+        });
 
-        // デモユーザーとしてログイン
-        function loginAsDemoUser(name) {
-            const demoUser = {
-                uid: 'demo-' + Math.random().toString(36).slice(2, 9),
+        function loginAsDemo(name) {
+            showAppScreen({
+                uid: 'demo-' + Math.random().toString(36).substr(2,9),
                 displayName: name,
                 photoURL: '',
                 isAnonymous: true
-            };
-            showChatScreen(demoUser);
+            });
+            showToast('プレビューモードで起動しました');
         }
 
-        // メッセージ一覧を描画
+        // --- Chat Logic ---
         function renderMessages(messages) {
-            const sorted = [...messages].sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+            const sorted = [...messages].sort((a,b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+            const container = DOM.chatMessages;
 
             if (sorted.length === 0) {
-                chatMessages.innerHTML = `
-                    <div class="flex flex-col items-center justify-center h-full text-slate-400 text-center py-10">
-                        <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                        </svg>
-                        <p class="text-sm font-medium text-slate-500">まだメッセージがありません</p>
-                        <p class="text-xs mt-1">最初のメッセージを送ってみましょう！</p>
-                    </div>
-                `;
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-slate-400 opacity-70">
+                        <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                        <p class="text-sm font-medium">会話をはじめましょう</p>
+                    </div>`;
                 return;
             }
 
-            const html = sorted.map((msg) => {
+            let html = '';
+            let prevUid = null;
+
+            sorted.forEach((msg, index) => {
                 const isMine = currentUser && msg.uid === currentUser.uid;
-                const senderName = msg.displayName || 'ゲスト';
-                const timeStr = formatTime(msg.createdAt);
-                const safeText = escapeHtml(msg.text).replace(/\n/g, '<br>');
+                const name = msg.displayName || 'ゲスト';
+                const time = formatTime(msg.createdAt);
+                const text = escapeHtml(msg.text).replace(/\n/g, '<br>');
+                const likes = msg.likes || 0;
+                
+                // 連続する同じ人のメッセージの場合はアバター等を省略する処理用
+                const isConsecutive = prevUid === msg.uid;
+                prevUid = msg.uid;
+
+                const likeBadge = likes > 0 ? `
+                    <div class="absolute -bottom-2 ${isMine ? 'left-0 -translate-x-2' : 'right-0 translate-x-2'} bg-white border border-slate-100 shadow-sm rounded-full px-1.5 py-0.5 flex items-center gap-1 text-[10px] font-bold text-pink-500 z-10 animate-fade-in-up">
+                        <svg class="w-3 h-3 fill-pink-500" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        ${likes > 1 ? likes : ''}
+                    </div>` : '';
+
+                const actionMenu = `
+                    <div class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 ${isMine ? 'order-first' : ''}">
+                        <button data-action="like" data-id="${escapeHtml(msg.id)}" class="p-1.5 text-slate-400 hover:text-pink-500 hover:bg-slate-100 rounded-full" title="いいね">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                        </button>
+                        ${isMine ? `
+                        <button data-action="delete" data-id="${escapeHtml(msg.id)}" class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-slate-100 rounded-full" title="削除">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : ''}
+                    </div>
+                `;
 
                 if (isMine) {
-                    return `
-                        <div class="flex flex-col items-end group">
-                            <div class="flex items-end gap-1.5 max-w-[85%] sm:max-w-[70%]">
-                                <button 
-                                    data-delete-id="${escapeHtml(msg.id)}" 
-                                    title="メッセージを削除"
-                                    class="delete-msg-btn opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-red-500 p-1 rounded transition-opacity"
-                                >
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                    </svg>
-                                </button>
-                                <span class="text-[10px] text-slate-400 shrink-0 mb-0.5">${escapeHtml(timeStr)}</span>
-                                <div class="bg-blue-600 text-white rounded-2xl rounded-br-sm px-4 py-2.5 text-sm sm:text-base shadow-sm break-words leading-relaxed">
-                                    ${safeText}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    const initial = senderName.charAt(0).toUpperCase();
-                    const avatar = msg.photoURL
-                        ? `<img src="${escapeHtml(msg.photoURL)}" alt="${escapeHtml(senderName)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" onerror="this.style.display='none'">`
-                        : `<div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(initial)}</div>`;
-
-                    return `
-                        <div class="flex items-start gap-2.5 max-w-[88%] sm:max-w-[75%]">
-                            ${avatar}
-                            <div class="flex flex-col items-start min-w-0">
-                                <span class="text-[11px] font-medium text-slate-500 ml-1 mb-1">${escapeHtml(senderName)}</span>
-                                <div class="flex items-end gap-1.5">
-                                    <div class="bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm sm:text-base shadow-sm break-words leading-relaxed">
-                                        ${safeText}
+                    html += `
+                        <div class="flex flex-col items-end mb-3">
+                            <div class="flex items-end max-w-[85%] sm:max-w-[70%] group">
+                                ${actionMenu}
+                                <span class="text-[10px] text-slate-400 mr-2 mb-1 shrink-0">${time}</span>
+                                <div class="relative group">
+                                    <div class="bg-[#128C7E] sm:bg-blue-600 text-white rounded-[1.2rem] rounded-br-[4px] px-4 py-2.5 text-[15px] bubble-shadow break-words leading-relaxed">
+                                        ${text}
                                     </div>
-                                    <span class="text-[10px] text-slate-400 shrink-0 mb-0.5">${escapeHtml(timeStr)}</span>
+                                    ${likeBadge}
                                 </div>
                             </div>
-                        </div>
-                    `;
+                        </div>`;
+                } else {
+                    const avatarStr = !isConsecutive ? (msg.photoURL 
+                        ? `<img src="${escapeHtml(msg.photoURL)}" class="w-8 h-8 rounded-full object-cover shadow-sm border border-slate-200 shrink-0">`
+                        : `<div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(name.charAt(0))}</div>`
+                    ) : `<div class="w-8 shrink-0"></div>`; // 連続の場合はアバター位置に空のスペース
+
+                    const nameLabel = !isConsecutive ? `<div class="text-[11px] font-medium text-slate-500 ml-1 mb-1">${escapeHtml(name)}</div>` : '';
+
+                    html += `
+                        <div class="flex items-start gap-2 mb-${isConsecutive ? '1' : '3'} max-w-[88%] sm:max-w-[75%]">
+                            ${avatarStr}
+                            <div class="flex flex-col items-start min-w-0">
+                                ${nameLabel}
+                                <div class="flex items-end group">
+                                    <div class="relative">
+                                        <div class="bg-white text-slate-800 rounded-[1.2rem] rounded-tl-[4px] px-4 py-2.5 text-[15px] bubble-shadow break-words leading-relaxed border border-slate-100/50">
+                                            ${text}
+                                        </div>
+                                        ${likeBadge}
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 ml-2 mb-1 shrink-0">${time}</span>
+                                    ${actionMenu}
+                                </div>
+                            </div>
+                        </div>`;
                 }
-            }).join('');
+            });
 
-            chatMessages.innerHTML = html;
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
 
-            // 削除ボタンのイベント登録
-            chatMessages.querySelectorAll('.delete-msg-btn').forEach((btn) => {
+            // アクションボタンのイベントバインディング
+            container.querySelectorAll('button[data-action]').forEach(btn => {
                 btn.addEventListener('click', async () => {
-                    const msgId = btn.getAttribute('data-delete-id');
-                    if (!msgId) return;
+                    const action = btn.dataset.action;
+                    const id = btn.dataset.id;
+                    if (!id) return;
+
                     if (isDemoMode) {
-                        demoMessages = demoMessages.filter((m) => m.id !== msgId);
-                        renderMessages(demoMessages);
-                        showToast('メッセージを削除しました');
+                        if (action === 'delete') {
+                            demoMessages = demoMessages.filter(m => m.id !== id);
+                            renderMessages(demoMessages);
+                        } else if (action === 'like') {
+                            const m = demoMessages.find(m => m.id === id);
+                            if (m) { m.likes = (m.likes || 0) + 1; renderMessages(demoMessages); }
+                        }
                         return;
                     }
+
                     try {
-                        await deleteDoc(doc(db, 'messages', msgId));
-                        showToast('メッセージを削除しました');
-                    } catch (error) {
-                        console.error('Delete message error:', error);
-                        showToast('削除できませんでした: ' + error.message, 'error');
+                        const docRef = doc(db, 'messages', id);
+                        if (action === 'delete') await deleteDoc(docRef);
+                        else if (action === 'like') await updateDoc(docRef, { likes: increment(1) });
+                    } catch (e) {
+                        showToast('操作に失敗しました', 'error');
                     }
                 });
             });
-
-            // 最下部へスクロール
-            chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
-        // Firestoreのメッセージをリアルタイム購読
         function startListeningMessages() {
-            if (unsubscribeMessages) {
-                unsubscribeMessages();
-            }
-
-            const messagesCol = collection(db, 'messages');
-            unsubscribeMessages = onSnapshot(
-                messagesCol,
-                (snapshot) => {
+            if (unsubscribeMessages) unsubscribeMessages();
+            const col = collection(db, 'messages');
+            unsubscribeMessages = onSnapshot(col, 
+                (snap) => {
                     const list = [];
-                    snapshot.forEach((docSnap) => {
-                        list.push({ id: docSnap.id, ...docSnap.data() });
-                    });
+                    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
                     renderMessages(list);
                 },
-                (error) => {
-                    console.error('Firestore snapshot error:', error);
-                    if (error.code === 'permission-denied') {
-                        showToast('Firestoreの読み取り権限がありません（ルールを確認してください）。ローカルモードに切り替えます。', 'error');
+                (err) => {
+                    if (err.code === 'permission-denied') {
                         isDemoMode = true;
-                        chatModeLabel.textContent = 'ローカルモード（Firestore権限エラー）';
                         renderMessages(demoMessages);
-                    } else {
-                        showToast('データ取得エラー: ' + error.message, 'error');
+                        showToast('Firestore権限エラーのためローカルモードで動作します', 'error');
                     }
                 }
             );
         }
 
-        // Firebase初期化
-        async function setupFirebase() {
-            const config = getActiveConfig();
-            if (!config) {
-                isDemoMode = true;
-                updateStatusBadge('設定未登録（ローカルモード）', 'demo');
-                return;
-            }
-
-            try {
-                // 既存アプリがあれば削除して再初期化
-                const existingApps = getApps();
-                for (const existing of existingApps) {
-                    await deleteApp(existing);
-                }
-
-                app = initializeApp(config);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                isDemoMode = false;
-
-                updateStatusBadge(`Firebase接続済み (${config.projectId})`, 'ready');
-
-                // カスタムトークンがある場合は優先サインイン
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    try {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } catch (tokenError) {
-                        console.warn('カスタムトークンでの自動ログインをスキップしました (別プロジェクトのトークン):', tokenError.message);
-                    }
-                }
-
-                // 認証状態の監視
-                onAuthStateChanged(auth, (user) => {
-                    if (user) {
-                        showChatScreen(user);
-                    } else {
-                        showLoginScreen();
-                    }
-                });
-            } catch (error) {
-                console.error('Firebase init error:', error);
-                isDemoMode = true;
-                updateStatusBadge('初期化エラー（ローカルモード）', 'error');
-                showToast('Firebase初期化エラー: ' + error.message, 'error');
-            }
-        }
-
-        // Googleログインボタンの処理
-        googleLoginBtn.addEventListener('click', async () => {
-            if (isDemoMode || !auth) {
-                loginAsDemoUser('テストユーザー (プレビュー)');
-                showToast('ローカルモードで入室しました');
-                return;
-            }
-
-            try {
-                googleLoginBtn.disabled = true;
-                googleLoginBtn.classList.add('opacity-60');
-                const provider = new GoogleAuthProvider();
-                provider.setCustomParameters({ prompt: 'select_account' });
-                await signInWithPopup(auth, provider);
-                showToast('Googleアカウントでログインしました', 'success');
-            } catch (error) {
-                console.error('Google Login Error:', error);
-                if (error.code === 'auth/popup-closed-by-user') {
-                    showToast('ログインがキャンセルされました');
-                } else if (
-                    error.code === 'auth/unauthorized-domain' ||
-                    error.code === 'auth/popup-blocked' ||
-                    error.code === 'auth/operation-not-supported-in-this-environment'
-                ) {
-                    showToast('このプレビュー環境ではGoogleポップアップが制限されているため、ゲスト認証で入室します');
-                    try {
-                        await signInAnonymously(auth);
-                    } catch (anonError) {
-                        console.error('Anonymous fallback error:', anonError);
-                        isDemoMode = true;
-                        loginAsDemoUser('テストユーザー (プレビュー)');
-                        showToast('プレビュー用モードで入室しました');
-                    }
-                } else {
-                    showToast('ログインエラー: ' + (error.message || error.code), 'error');
-                }
-            } finally {
-                googleLoginBtn.disabled = false;
-                googleLoginBtn.classList.remove('opacity-60');
-            }
-        });
-
-        // ゲストログインボタンの処理
-        guestLoginBtn.addEventListener('click', async () => {
-            if (isDemoMode || !auth) {
-                loginAsDemoUser('ゲストユーザー');
-                return;
-            }
-            try {
-                guestLoginBtn.disabled = true;
-                await signInAnonymously(auth);
-                showToast('ゲストとしてログインしました', 'success');
-            } catch (error) {
-                console.error('Guest Login Error:', error);
-                isDemoMode = true;
-                loginAsDemoUser('ゲストユーザー (ローカル)');
-                showToast('ローカルゲストモードで入室しました');
-            } finally {
-                guestLoginBtn.disabled = false;
-            }
-        });
-
-        // メッセージ送信処理
-        chatForm.addEventListener('submit', async (e) => {
+        // --- Input Handling ---
+        DOM.chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const text = messageInput.value.trim();
+            const text = DOM.msgInput.value.trim();
             if (!text || !currentUser) return;
 
-            messageInput.value = '';
-            messageInput.style.height = 'auto';
+            DOM.msgInput.value = '';
+            DOM.msgInput.style.height = 'auto';
 
             if (isDemoMode) {
                 demoMessages.push({
                     id: 'msg-' + Date.now(),
                     uid: currentUser.uid,
-                    displayName: currentUser.displayName || 'ゲスト',
-                    photoURL: currentUser.photoURL || '',
+                    displayName: currentUser.displayName,
+                    photoURL: currentUser.photoURL,
                     text,
-                    createdAt: Date.now()
+                    createdAt: Date.now(),
+                    likes: 0
                 });
                 renderMessages(demoMessages);
                 return;
             }
 
             try {
-                sendButton.disabled = true;
+                DOM.btnSend.disabled = true;
                 await addDoc(collection(db, 'messages'), {
                     text,
                     uid: currentUser.uid,
-                    displayName: currentUser.displayName || (currentUser.isAnonymous ? 'ゲストユーザー' : 'ユーザー'),
+                    displayName: currentUser.displayName || (currentUser.isAnonymous?'ゲスト':'ユーザー'),
                     photoURL: currentUser.photoURL || '',
-                    createdAt: serverTimestamp()
+                    createdAt: serverTimestamp(),
+                    likes: 0
                 });
-            } catch (error) {
-                console.error('Send message error:', error);
-                showToast('送信エラー: ' + error.message, 'error');
-                messageInput.value = text;
+            } catch (e) {
+                showToast('送信失敗', 'error');
+                DOM.msgInput.value = text;
             } finally {
-                sendButton.disabled = false;
-                messageInput.focus();
+                DOM.btnSend.disabled = false;
+                DOM.msgInput.focus();
             }
         });
 
-        // Enterキーで送信（Shift+Enterで改行、日本語変換中は送信しない）
-        messageInput.addEventListener('keydown', (e) => {
+        DOM.msgInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
                 e.preventDefault();
-                chatForm.dispatchEvent(new Event('submit'));
+                DOM.chatForm.dispatchEvent(new Event('submit'));
             }
         });
 
-        // テキストエリアの自動リサイズ
-        messageInput.addEventListener('input', () => {
-            messageInput.style.height = 'auto';
-            messageInput.style.height = Math.min(messageInput.scrollHeight, 128) + 'px';
+        DOM.msgInput.addEventListener('input', () => {
+            DOM.msgInput.style.height = 'auto';
+            DOM.msgInput.style.height = Math.min(DOM.msgInput.scrollHeight, 120) + 'px';
+            if(DOM.msgInput.value.trim()) {
+                DOM.btnSend.classList.remove('bg-slate-400');
+                DOM.btnSend.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            } else {
+                DOM.btnSend.classList.add('bg-slate-400');
+                DOM.btnSend.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            }
         });
 
-        // 設定モーダルの開閉
-        function openConfigModal() {
-            const current = getActiveConfig();
-            if (current) {
-                configTextarea.value = JSON.stringify(current, null, 2);
-            }
-            configModal.classList.remove('hidden');
-        }
+        // --- Config Modal Logic ---
+        const openModal = () => {
+            DOM.textareaConfig.value = JSON.stringify(getActiveConfig(), null, 2);
+            DOM.modal.classList.remove('hidden');
+            setTimeout(() => {
+                DOM.modal.classList.remove('opacity-0');
+                DOM.modalContent.classList.remove('scale-95');
+            }, 10);
+        };
+        const closeModal = () => {
+            DOM.modal.classList.add('opacity-0');
+            DOM.modalContent.classList.add('scale-95');
+            setTimeout(() => DOM.modal.classList.add('hidden'), 300);
+        };
 
-        function closeConfigModal() {
-            configModal.classList.add('hidden');
-        }
+        [DOM.btnOpenConfigL, DOM.btnOpenConfigC].forEach(b => b.addEventListener('click', openModal));
+        [document.getElementById('close-config-btn'), document.getElementById('cancel-config-btn')].forEach(b => b.addEventListener('click', closeModal));
 
-        openConfigBtnLogin.addEventListener('click', openConfigModal);
-        openConfigBtnChat.addEventListener('click', openConfigModal);
-        closeConfigBtn.addEventListener('click', closeConfigModal);
-        cancelConfigBtn.addEventListener('click', closeConfigModal);
-
-        applyConfigBtn.addEventListener('click', async () => {
+        document.getElementById('apply-config-btn').addEventListener('click', async () => {
             try {
-                const parsed = parseConfigInput(configTextarea.value);
-                if (!parsed) {
-                    showToast('設定を入力してください', 'error');
-                    return;
-                }
+                let text = DOM.textareaConfig.value.trim();
+                const start = text.indexOf('{'), end = text.lastIndexOf('}');
+                if (start !== -1 && end !== -1) text = text.slice(start, end + 1);
+                
+                const jsonStr = text.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+                const parsed = JSON.parse(jsonStr);
+                
+                if (!parsed.apiKey) throw new Error();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-                closeConfigModal();
-                showToast('Firebase設定を保存しました。再接続します...', 'success');
+                closeModal();
+                showToast('設定を保存しました', 'success');
                 await setupFirebase();
-            } catch (error) {
-                showToast('形式エラー: ' + error.message, 'error');
+            } catch (e) {
+                showToast('無効なフォーマットです', 'error');
             }
         });
 
-        resetConfigBtn.addEventListener('click', async () => {
+        document.getElementById('reset-config-btn').addEventListener('click', async () => {
             localStorage.removeItem(STORAGE_KEY);
-            closeConfigModal();
-            showToast('初期設定（stage-plot26）に戻しました');
+            closeModal();
+            showToast('初期設定に戻しました');
             await setupFirebase();
         });
+        
+        DOM.btnMobileBack.addEventListener('click', () => {
+            showToast('ルーム一覧に戻る機能はモックアップです');
+        });
 
-        // アプリ起動
+        // Init
         setupFirebase();
     </script>
 </body>
