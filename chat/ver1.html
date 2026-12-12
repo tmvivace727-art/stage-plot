@@ -47,8 +47,8 @@
 
             <!-- 接続ステータス表示 -->
             <div id="login-status-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 mb-6">
-                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                <span>接続状態を確認中...</span>
+                <span id="login-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="login-status-text">接続状態を確認中...</span>
             </div>
 
             <!-- Googleログインボタン -->
@@ -74,7 +74,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                     </svg>
-                    <span>自分のFirebase APIキーを設定する</span>
+                    <span>Firebase設定を変更する</span>
                 </button>
             </div>
         </div>
@@ -152,7 +152,7 @@
                 </button>
             </div>
             <p class="text-xs sm:text-sm text-slate-600 mb-3 leading-relaxed">
-                Firebaseコンソールや <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">ver6</code> のソースコードから <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">firebaseConfig</code> の中身をそのまま貼り付けてください。
+                別のFirebaseプロジェクトに切り替える場合は、<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">firebaseConfig</code> の中身を貼り付けてください。
             </p>
             <textarea 
                 id="config-textarea" 
@@ -167,13 +167,18 @@
   appId: "1:123456789:web:abcdef"
 }'
             ></textarea>
-            <div class="flex justify-end gap-2">
-                <button id="cancel-config-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
-                    キャンセル
+            <div class="flex justify-between items-center gap-2">
+                <button id="reset-config-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 transition-colors">
+                    初期設定に戻す
                 </button>
-                <button id="apply-config-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm">
-                    設定を反映して接続
-                </button>
+                <div class="flex gap-2">
+                    <button id="cancel-config-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        キャンセル
+                    </button>
+                    <button id="apply-config-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm">
+                        設定を反映して接続
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -185,7 +190,7 @@
 
     <!-- Firebase連携ロジック -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
             getAuth,
             signInAnonymously,
@@ -206,56 +211,54 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // ▼ ご自身のFirebaseプロジェクトを固定で使う場合は、ここに値を貼り付けてください
+        // ▼ ご自身のFirebaseプロジェクト設定（stage-plot26）
         // =========================================================================
         const CUSTOM_FIREBASE_CONFIG = {
-            apiKey: "",
-            authDomain: "",
-            projectId: "",
-            storageBucket: "",
-            messagingSenderId: "",
-            appId: ""
+            apiKey: "AIzaSyDzHWwCI_MDh5qJDPJY4YcYR6sGyKI7cME",
+            authDomain: "stage-plot26.firebaseapp.com",
+            projectId: "stage-plot26",
+            storageBucket: "stage-plot26.firebasestorage.app",
+            messagingSenderId: "818529840234",
+            appId: "1:818529840234:web:dfed9f20b1e21ac8932e13"
         };
 
-        // アプリIDの取得
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const STORAGE_KEY = 'custom_firebase_chat_config_v1';
 
-        // アプリケーション状態
-        let firebaseApp = null;
+        // アプリ状態管理
+        let app = null;
         let auth = null;
         let db = null;
-        let isDemoMode = false;
         let currentUser = null;
-        let unsubscribeChat = null;
-        let unsubscribeAuth = null;
-
-        // デモモード用インメモリメッセージ
+        let unsubscribeMessages = null;
+        let isDemoMode = false;
         let demoMessages = [
             {
                 id: 'welcome-1',
                 uid: 'system-bot',
-                displayName: 'チャット案内ボット',
-                text: 'ようこそ！現在デモモードで動作しています。\n右上の歯車アイコンからご自身の firebaseConfig を貼り付けると、実際のFirebaseとリアルタイム連携できます！',
-                createdAtMs: Date.now() - 60000
+                displayName: 'システムガイド',
+                photoURL: '',
+                text: 'チャットルームへようこそ！メッセージを入力して送信してみてください。',
+                createdAt: Date.now() - 60000
             }
         ];
 
-        // UI要素の取得
+        // DOM要素の取得
         const loginScreen = document.getElementById('login-screen');
         const chatScreen = document.getElementById('chat-screen');
         const loginStatusBadge = document.getElementById('login-status-badge');
+        const loginStatusDot = document.getElementById('login-status-dot');
+        const loginStatusText = document.getElementById('login-status-text');
         const chatModeLabel = document.getElementById('chat-mode-label');
         const googleLoginBtn = document.getElementById('google-login-btn');
         const guestLoginBtn = document.getElementById('guest-login-btn');
-        const userInfo = document.getElementById('user-info');
+        const userInfoContainer = document.getElementById('user-info');
         const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
         const messageInput = document.getElementById('message-input');
         const sendButton = document.getElementById('send-button');
-        const chatForm = document.getElementById('chat-form');
-        const loadingIndicator = document.getElementById('loading-indicator');
-        const toastMessage = document.getElementById('toast-message');
+        const toastEl = document.getElementById('toast-message');
 
-        // 設定モーダル関連要素
+        // 設定モーダル関連DOM
         const configModal = document.getElementById('config-modal');
         const configTextarea = document.getElementById('config-textarea');
         const openConfigBtnLogin = document.getElementById('open-config-btn-login');
@@ -263,202 +266,405 @@
         const closeConfigBtn = document.getElementById('close-config-btn');
         const cancelConfigBtn = document.getElementById('cancel-config-btn');
         const applyConfigBtn = document.getElementById('apply-config-btn');
+        const resetConfigBtn = document.getElementById('reset-config-btn');
 
-        // トースト通知表示関数
+        // トースト通知表示
         let toastTimer = null;
         function showToast(message, type = 'info') {
-            toastMessage.textContent = message;
-            toastMessage.className = `fixed bottom-20 left-1/2 transform -translate-x-1/2 text-white text-sm px-5 py-3 rounded-2xl shadow-lg transition-all duration-300 z-50 max-w-[90vw] text-center ${
-                type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800'
-            }`;
-            toastMessage.classList.remove('opacity-0');
-            clearTimeout(toastTimer);
+            toastEl.textContent = message;
+            toastEl.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 text-white text-sm px-5 py-3 rounded-2xl shadow-lg transition-all duration-300 z-50 max-w-[90vw] text-center';
+            if (type === 'error') {
+                toastEl.classList.add('bg-red-600');
+            } else if (type === 'success') {
+                toastEl.classList.add('bg-emerald-600');
+            } else {
+                toastEl.classList.add('bg-slate-800');
+            }
+            toastEl.classList.remove('opacity-0', 'pointer-events-none');
+            if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                toastMessage.classList.add('opacity-0');
+                toastEl.classList.add('opacity-0', 'pointer-events-none');
             }, 3500);
         }
 
-        // Firebase設定の解決（JSON文字列パース対応）
-        function resolveFirebaseConfig() {
-            // 1. モーダルから入力された設定
-            if (window.__runtimeFirebaseConfig && window.__runtimeFirebaseConfig.apiKey) {
-                return window.__runtimeFirebaseConfig;
+        // HTMLエスケープ（XSS防止）
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 時刻フォーマット
+        function formatTime(createdAt) {
+            if (!createdAt) return '送信中...';
+            let date;
+            if (typeof createdAt.toDate === 'function') {
+                date = createdAt.toDate();
+            } else if (createdAt instanceof Date) {
+                date = createdAt;
+            } else if (typeof createdAt === 'number') {
+                date = new Date(createdAt);
+            } else {
+                return '';
             }
-            // 2. コード内の CUSTOM_FIREBASE_CONFIG
-            if (CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.apiKey.trim() !== '') {
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        // ソート用のミリ秒変換
+        function getMillis(createdAt) {
+            if (!createdAt) return Date.now();
+            if (typeof createdAt.toMillis === 'function') return createdAt.toMillis();
+            if (createdAt instanceof Date) return createdAt.getTime();
+            if (typeof createdAt === 'number') return createdAt;
+            return Date.now();
+        }
+
+        // ステータスバッジの更新
+        function updateStatusBadge(text, state) {
+            loginStatusText.textContent = text;
+            loginStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border mb-6';
+            loginStatusDot.className = 'w-2 h-2 rounded-full';
+
+            if (state === 'ready') {
+                loginStatusBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                loginStatusDot.classList.add('bg-emerald-500');
+            } else if (state === 'demo') {
+                loginStatusBadge.classList.add('bg-blue-50', 'text-blue-700', 'border-blue-200');
+                loginStatusDot.classList.add('bg-blue-500');
+            } else if (state === 'error') {
+                loginStatusBadge.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                loginStatusDot.classList.add('bg-red-500');
+            } else {
+                loginStatusBadge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                loginStatusDot.classList.add('bg-amber-500', 'animate-pulse');
+            }
+        }
+
+        // 有効なFirebase設定を取得
+        function getActiveConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.apiKey) return parsed;
+                }
+            } catch (e) {
+                console.warn('Saved config parse error:', e);
+            }
+
+            if (CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey) {
                 return CUSTOM_FIREBASE_CONFIG;
             }
-            // 3. 環境変数 __firebase_config（文字列の場合はJSON.parseする）
+
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try {
-                    const parsed = typeof __firebase_config === 'string'
-                        ? JSON.parse(__firebase_config)
-                        : __firebase_config;
-                    if (parsed && parsed.apiKey) {
-                        return parsed;
-                    }
-                } catch (e) {
-                    console.warn('__firebase_config の解析に失敗しました:', e);
-                }
+                return typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
             }
+
             return null;
         }
 
-        // JSオブジェクト形式やJSON形式のテキストからfirebaseConfigを抽出するパーサー
-        function parseConfigText(rawText) {
-            const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
-            const extracted = {};
-            for (const key of keys) {
-                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
-                const match = rawText.match(regex);
-                if (match && match[1]) {
-                    extracted[key] = match[1].trim();
-                }
+        // 貼り付けられたfirebaseConfigテキストをパース
+        function parseConfigInput(rawText) {
+            const trimmed = rawText.trim();
+            if (!trimmed) return null;
+            // "const firebaseConfig = { ... };" の形式から波括弧の中身を抽出
+            const startIdx = trimmed.indexOf('{');
+            const endIdx = trimmed.lastIndexOf('}');
+            if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+                throw new Error('有効なオブジェクト形式 ({ ... }) が見つかりません');
             }
-            if (!extracted.apiKey || !extracted.projectId) {
-                throw new Error('apiKey と projectId が見つかりませんでした。正しい firebaseConfig を貼り付けてください。');
+            const objBody = trimmed.slice(startIdx, endIdx + 1);
+            // キーにダブルクォーテーションを補完してJSON化を試みる
+            const jsonLike = objBody
+                .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                .replace(/'/g, '"')
+                .replace(/,\s*}/g, '}');
+            const parsed = JSON.parse(jsonLike);
+            if (!parsed.apiKey || !parsed.projectId) {
+                throw new Error('apiKey と projectId は必須です');
             }
-            return extracted;
+            return parsed;
         }
 
-        // 画面切り替え
-        function showScreen(screen) {
-            if (screen === 'login') {
-                loginScreen.classList.remove('hidden');
-                loginScreen.classList.add('flex');
-                chatScreen.classList.add('hidden');
-                chatScreen.classList.remove('flex');
-            } else {
-                loginScreen.classList.add('hidden');
-                loginScreen.classList.remove('flex');
-                chatScreen.classList.remove('hidden');
-                chatScreen.classList.add('flex');
+        // ログイン画面を表示
+        function showLoginScreen() {
+            if (unsubscribeMessages) {
+                unsubscribeMessages();
+                unsubscribeMessages = null;
             }
+            currentUser = null;
+            chatScreen.classList.add('hidden');
+            chatScreen.classList.remove('flex');
+            loginScreen.classList.remove('hidden');
+            loginScreen.classList.add('flex');
+            messageInput.disabled = true;
+            sendButton.disabled = true;
         }
 
-        // ユーザー情報ヘッダーの描画
-        function renderUserHeader(user) {
-            const displayName = user.displayName || 'ゲストユーザー';
+        // チャット画面を表示
+        function showChatScreen(user) {
+            currentUser = user;
+            loginScreen.classList.add('hidden');
+            loginScreen.classList.remove('flex');
+            chatScreen.classList.remove('hidden');
+            chatScreen.classList.add('flex');
+
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+
+            const displayName = user.displayName || (user.isAnonymous ? 'ゲストユーザー' : 'ユーザー');
+            const photoURL = user.photoURL || '';
             const initial = displayName.charAt(0).toUpperCase();
 
-            userInfo.innerHTML = `
-                <div class="flex items-center gap-2.5">
-                    <div class="relative w-8 h-8 rounded-full overflow-hidden bg-blue-500 border border-blue-300 flex items-center justify-center text-xs font-bold text-white shrink-0">
-                        ${user.photoURL
-                            ? `<img src="${user.photoURL}" alt="avatar" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                               <span class="hidden w-full h-full items-center justify-center">${initial}</span>`
-                            : `<span>${initial}</span>`
-                        }
-                    </div>
-                    <span class="hidden sm:inline text-sm font-medium max-w-[140px] truncate">${escapeHtml(displayName)}</span>
-                    <button id="logout-btn" class="bg-blue-700 hover:bg-blue-800 text-white text-xs px-3 py-1.5 rounded-full transition-colors font-semibold">
-                        ログアウト
-                    </button>
+            chatModeLabel.textContent = isDemoMode
+                ? 'ローカルプレビューモード'
+                : `接続中: ${app.options.projectId}`;
+
+            const avatarHtml = photoURL
+                ? `<img src="${escapeHtml(photoURL)}" alt="${escapeHtml(displayName)}" class="w-8 h-8 rounded-full object-cover border border-white/40" onerror="this.style.display='none'">`
+                : `<div class="w-8 h-8 rounded-full bg-white/20 text-white font-bold text-xs flex items-center justify-center border border-white/30">${escapeHtml(initial)}</div>`;
+
+            userInfoContainer.innerHTML = `
+                <div class="flex items-center gap-2 bg-blue-700/60 px-2.5 py-1 rounded-full">
+                    ${avatarHtml}
+                    <span class="text-xs sm:text-sm font-medium max-w-[100px] sm:max-w-[140px] truncate">${escapeHtml(displayName)}</span>
                 </div>
+                <button id="logout-btn" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full font-medium transition-colors">
+                    ログアウト
+                </button>
             `;
 
-            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', handleLogout);
+            }
+
+            if (isDemoMode) {
+                renderMessages(demoMessages);
+            } else {
+                startListeningMessages();
+            }
         }
 
         // ログアウト処理
         async function handleLogout() {
-            if (unsubscribeChat) {
-                unsubscribeChat();
-                unsubscribeChat = null;
+            if (isDemoMode) {
+                showLoginScreen();
+                showToast('ログアウトしました');
+                return;
             }
-            if (!isDemoMode && auth) {
-                try {
-                    await signOut(auth);
-                } catch (e) {
-                    console.error('SignOut error:', e);
-                }
+            try {
+                await signOut(auth);
+                showToast('ログアウトしました');
+            } catch (error) {
+                console.error('Logout error:', error);
+                showToast('ログアウトに失敗しました', 'error');
             }
-            currentUser = null;
-            showScreen('login');
-            showToast('ログアウトしました');
         }
 
-        // Firebase または デモモードの初期化
+        // デモユーザーとしてログイン
+        function loginAsDemoUser(name) {
+            const demoUser = {
+                uid: 'demo-' + Math.random().toString(36).slice(2, 9),
+                displayName: name,
+                photoURL: '',
+                isAnonymous: true
+            };
+            showChatScreen(demoUser);
+        }
+
+        // メッセージ一覧を描画
+        function renderMessages(messages) {
+            const sorted = [...messages].sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+
+            if (sorted.length === 0) {
+                chatMessages.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-slate-400 text-center py-10">
+                        <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                        </svg>
+                        <p class="text-sm font-medium text-slate-500">まだメッセージがありません</p>
+                        <p class="text-xs mt-1">最初のメッセージを送ってみましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = sorted.map((msg) => {
+                const isMine = currentUser && msg.uid === currentUser.uid;
+                const senderName = msg.displayName || 'ゲスト';
+                const timeStr = formatTime(msg.createdAt);
+                const safeText = escapeHtml(msg.text).replace(/\n/g, '<br>');
+
+                if (isMine) {
+                    return `
+                        <div class="flex flex-col items-end group">
+                            <div class="flex items-end gap-1.5 max-w-[85%] sm:max-w-[70%]">
+                                <button 
+                                    data-delete-id="${escapeHtml(msg.id)}" 
+                                    title="メッセージを削除"
+                                    class="delete-msg-btn opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-red-500 p-1 rounded transition-opacity"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                                <span class="text-[10px] text-slate-400 shrink-0 mb-0.5">${escapeHtml(timeStr)}</span>
+                                <div class="bg-blue-600 text-white rounded-2xl rounded-br-sm px-4 py-2.5 text-sm sm:text-base shadow-sm break-words leading-relaxed">
+                                    ${safeText}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const initial = senderName.charAt(0).toUpperCase();
+                    const avatar = msg.photoURL
+                        ? `<img src="${escapeHtml(msg.photoURL)}" alt="${escapeHtml(senderName)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" onerror="this.style.display='none'">`
+                        : `<div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(initial)}</div>`;
+
+                    return `
+                        <div class="flex items-start gap-2.5 max-w-[88%] sm:max-w-[75%]">
+                            ${avatar}
+                            <div class="flex flex-col items-start min-w-0">
+                                <span class="text-[11px] font-medium text-slate-500 ml-1 mb-1">${escapeHtml(senderName)}</span>
+                                <div class="flex items-end gap-1.5">
+                                    <div class="bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm sm:text-base shadow-sm break-words leading-relaxed">
+                                        ${safeText}
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 shrink-0 mb-0.5">${escapeHtml(timeStr)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            chatMessages.innerHTML = html;
+
+            // 削除ボタンのイベント登録
+            chatMessages.querySelectorAll('.delete-msg-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const msgId = btn.getAttribute('data-delete-id');
+                    if (!msgId) return;
+                    if (isDemoMode) {
+                        demoMessages = demoMessages.filter((m) => m.id !== msgId);
+                        renderMessages(demoMessages);
+                        showToast('メッセージを削除しました');
+                        return;
+                    }
+                    try {
+                        await deleteDoc(doc(db, 'messages', msgId));
+                        showToast('メッセージを削除しました');
+                    } catch (error) {
+                        console.error('Delete message error:', error);
+                        showToast('削除できませんでした: ' + error.message, 'error');
+                    }
+                });
+            });
+
+            // 最下部へスクロール
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Firestoreのメッセージをリアルタイム購読
+        function startListeningMessages() {
+            if (unsubscribeMessages) {
+                unsubscribeMessages();
+            }
+
+            const messagesCol = collection(db, 'messages');
+            unsubscribeMessages = onSnapshot(
+                messagesCol,
+                (snapshot) => {
+                    const list = [];
+                    snapshot.forEach((docSnap) => {
+                        list.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    renderMessages(list);
+                },
+                (error) => {
+                    console.error('Firestore snapshot error:', error);
+                    if (error.code === 'permission-denied') {
+                        showToast('Firestoreの読み取り権限がありません（ルールを確認してください）。ローカルモードに切り替えます。', 'error');
+                        isDemoMode = true;
+                        chatModeLabel.textContent = 'ローカルモード（Firestore権限エラー）';
+                        renderMessages(demoMessages);
+                    } else {
+                        showToast('データ取得エラー: ' + error.message, 'error');
+                    }
+                }
+            );
+        }
+
+        // Firebase初期化
         async function setupFirebase() {
-            if (unsubscribeAuth) {
-                unsubscribeAuth();
-                unsubscribeAuth = null;
-            }
-            if (unsubscribeChat) {
-                unsubscribeChat();
-                unsubscribeChat = null;
-            }
-
-            const config = resolveFirebaseConfig();
-
+            const config = getActiveConfig();
             if (!config) {
-                // デモモードとして起動
                 isDemoMode = true;
-                firebaseApp = null;
-                auth = null;
-                db = null;
-
-                loginStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 mb-6';
-                loginStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>デモモード（APIキー未設定）</span>`;
-                chatModeLabel.textContent = 'デモモード（ローカル動作）';
+                updateStatusBadge('設定未登録（ローカルモード）', 'demo');
                 return;
             }
 
             try {
-                isDemoMode = false;
-                // 再設定時にもエラーにならないようユニーク名で初期化
-                firebaseApp = initializeApp(config, 'chat-instance-' + Date.now());
-                auth = getAuth(firebaseApp);
-                db = getFirestore(firebaseApp);
+                // 既存アプリがあれば削除して再初期化
+                const existingApps = getApps();
+                for (const existing of existingApps) {
+                    await deleteApp(existing);
+                }
 
-                loginStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 mb-6';
-                loginStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Firebase 接続準備完了 (${escapeHtml(config.projectId || 'Project')})</span>`;
-                chatModeLabel.textContent = `Firebase リアルタイム接続 (${config.projectId || 'Connected'})`;
+                app = initializeApp(config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                isDemoMode = false;
+
+                updateStatusBadge(`Firebase接続済み (${config.projectId})`, 'ready');
+
+                // カスタムトークンがある場合は優先サインイン
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    try {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } catch (tokenError) {
+                        console.warn('カスタムトークンでの自動ログインをスキップしました (別プロジェクトのトークン):', tokenError.message);
+                    }
+                }
 
                 // 認証状態の監視
-                unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+                onAuthStateChanged(auth, (user) => {
                     if (user) {
-                        currentUser = user;
-                        renderUserHeader(user);
-                        showScreen('chat');
-                        startChatListener();
+                        showChatScreen(user);
                     } else {
-                        currentUser = null;
-                        if (unsubscribeChat) {
-                            unsubscribeChat();
-                            unsubscribeChat = null;
-                        }
-                        showScreen('login');
+                        showLoginScreen();
                     }
                 });
-
-                // 環境提供のカスタムトークンがあれば自動ログイン
-                const initialToken = typeof __initial_auth_token !== 'undefined'
-                    ? __initial_auth_token
-                    : (typeof __auth_token !== 'undefined' ? __auth_token : null);
-
-                if (initialToken && !auth.currentUser) {
-                    await signInWithCustomToken(auth, initialToken);
-                }
             } catch (error) {
-                console.error('Firebase Init Error:', error);
-                showToast('Firebaseの初期化に失敗しました。設定内容を確認してください。', 'error');
+                console.error('Firebase init error:', error);
                 isDemoMode = true;
+                updateStatusBadge('初期化エラー（ローカルモード）', 'error');
+                showToast('Firebase初期化エラー: ' + error.message, 'error');
             }
         }
 
         // Googleログインボタンの処理
         googleLoginBtn.addEventListener('click', async () => {
-            if (isDemoMode) {
-                loginAsDemoUser('Google テストユーザー');
-                showToast('APIキー未設定のためデモユーザーで入室しました');
+            if (isDemoMode || !auth) {
+                loginAsDemoUser('テストユーザー (プレビュー)');
+                showToast('ローカルモードで入室しました');
                 return;
             }
 
-            const provider = new GoogleAuthProvider();
             try {
                 googleLoginBtn.disabled = true;
                 googleLoginBtn.classList.add('opacity-60');
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
                 await signInWithPopup(auth, provider);
                 showToast('Googleアカウントでログインしました', 'success');
             } catch (error) {
@@ -470,13 +676,14 @@
                     error.code === 'auth/popup-blocked' ||
                     error.code === 'auth/operation-not-supported-in-this-environment'
                 ) {
-                    // プレビュー環境(iframe)や未承認ドメインの場合は匿名認証へ自動フォールバック
-                    showToast('この環境ではGoogleポップアップが制限されているため、ゲスト認証で入室します');
+                    showToast('このプレビュー環境ではGoogleポップアップが制限されているため、ゲスト認証で入室します');
                     try {
                         await signInAnonymously(auth);
                     } catch (anonError) {
                         console.error('Anonymous fallback error:', anonError);
-                        showToast('ゲスト認証にも失敗しました: ' + anonError.message, 'error');
+                        isDemoMode = true;
+                        loginAsDemoUser('テストユーザー (プレビュー)');
+                        showToast('プレビュー用モードで入室しました');
                     }
                 } else {
                     showToast('ログインエラー: ' + (error.message || error.code), 'error');
@@ -489,7 +696,7 @@
 
         // ゲストログインボタンの処理
         guestLoginBtn.addEventListener('click', async () => {
-            if (isDemoMode) {
+            if (isDemoMode || !auth) {
                 loginAsDemoUser('ゲストユーザー');
                 return;
             }
@@ -499,202 +706,17 @@
                 showToast('ゲストとしてログインしました', 'success');
             } catch (error) {
                 console.error('Guest Login Error:', error);
-                showToast('匿名認証がFirebaseコンソールで有効になっていない可能性があります', 'error');
+                isDemoMode = true;
+                loginAsDemoUser('ゲストユーザー (ローカル)');
+                showToast('ローカルゲストモードで入室しました');
             } finally {
                 guestLoginBtn.disabled = false;
             }
         });
 
-        // デモモード用ログイン
-        function loginAsDemoUser(name) {
-            currentUser = {
-                uid: 'demo-user-' + Math.floor(1000 + Math.random() * 9000),
-                displayName: name,
-                photoURL: null
-            };
-            renderUserHeader(currentUser);
-            showScreen('chat');
-            startChatListener();
-        }
-
-        // チャットのリアルタイム購読開始
-        function startChatListener() {
-            if (!currentUser) return;
-
-            if (isDemoMode) {
-                if (loadingIndicator) loadingIndicator.style.display = 'none';
-                messageInput.disabled = false;
-                sendButton.disabled = false;
-                renderMessages(demoMessages);
-                return;
-            }
-
-            if (unsubscribeChat) {
-                unsubscribeChat();
-            }
-
-            // RULE 1 & RULE 2 に準拠: シンプルな collection() クエリで取得し、メモリ上でソート
-            const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
-
-            unsubscribeChat = onSnapshot(messagesRef, (snapshot) => {
-                const messages = [];
-                snapshot.forEach((docSnap) => {
-                    messages.push({
-                        id: docSnap.id,
-                        ...docSnap.data()
-                    });
-                });
-
-                // 時系列順にソート（createdAtMs または Firestore Timestamp を基準）
-                messages.sort((a, b) => {
-                    const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.createdAtMs || 0);
-                    const timeB = b.timestamp?.toMillis ? b.timestamp.toMillis() : (b.createdAtMs || 0);
-                    return timeA - timeB;
-                });
-
-                if (loadingIndicator) {
-                    loadingIndicator.style.display = 'none';
-                }
-                messageInput.disabled = false;
-                sendButton.disabled = false;
-
-                renderMessages(messages);
-            }, (error) => {
-                console.error('Firestore Snapshot Error:', error);
-                if (loadingIndicator) {
-                    loadingIndicator.innerHTML = `<span class="text-red-500 text-sm">読み込みエラー: Firestoreのセキュリティルールを確認してください</span>`;
-                }
-                showToast('メッセージの取得に失敗しました', 'error');
-            });
-        }
-
-        // HTMLエスケープ関数
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // メッセージ一覧の描画
-        function renderMessages(messages) {
-            const isNearBottom = chatMessages.scrollHeight - chatMessages.clientHeight <= chatMessages.scrollTop + 80;
-            chatMessages.innerHTML = '';
-
-            if (messages.length === 0) {
-                chatMessages.innerHTML = `
-                    <div class="flex flex-col items-center justify-center h-full text-slate-400 text-sm">
-                        <p>まだメッセージがありません</p>
-                        <p class="text-xs mt-1">最初のメッセージを送信してみましょう！</p>
-                    </div>
-                `;
-                return;
-            }
-
-            messages.forEach((msg) => {
-                const isMine = currentUser && msg.uid === currentUser.uid;
-                const senderName = msg.displayName || '匿名ユーザー';
-                const initial = senderName.charAt(0).toUpperCase();
-
-                const rowDiv = document.createElement('div');
-                rowDiv.className = `flex w-full gap-2.5 group ${isMine ? 'justify-end' : 'justify-start'}`;
-
-                // 相手のアバター
-                if (!isMine) {
-                    const avatarWrap = document.createElement('div');
-                    avatarWrap.className = 'w-9 h-9 rounded-full overflow-hidden bg-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-1 shadow-sm';
-                    if (msg.photoURL) {
-                        avatarWrap.innerHTML = `
-                            <img src="${escapeHtml(msg.photoURL)}" alt="avatar" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                            <span class="hidden w-full h-full items-center justify-center">${escapeHtml(initial)}</span>
-                        `;
-                    } else {
-                        avatarWrap.textContent = initial;
-                    }
-                    rowDiv.appendChild(avatarWrap);
-                }
-
-                const contentCol = document.createElement('div');
-                contentCol.className = `flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[78%] sm:max-w-[68%]`;
-
-                // 送信者名（他人の場合のみ）
-                if (!isMine) {
-                    const nameEl = document.createElement('span');
-                    nameEl.className = 'text-[11px] font-medium text-slate-500 ml-1 mb-1';
-                    nameEl.textContent = senderName;
-                    contentCol.appendChild(nameEl);
-                }
-
-                // 吹き出し + 削除ボタン行
-                const bubbleRow = document.createElement('div');
-                bubbleRow.className = `flex items-end gap-1.5 ${isMine ? 'flex-row-reverse' : 'flex-row'}`;
-
-                const bubble = document.createElement('div');
-                bubble.className = `px-4 py-2.5 rounded-2xl shadow-sm text-sm sm:text-[15px] leading-relaxed break-words whitespace-pre-wrap ${
-                    isMine
-                        ? 'bg-blue-600 text-white rounded-tr-sm'
-                        : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-sm'
-                }`;
-                bubble.textContent = msg.text;
-                bubbleRow.appendChild(bubble);
-
-                // 時刻表示
-                let dateObj = null;
-                if (msg.timestamp?.toDate) {
-                    dateObj = msg.timestamp.toDate();
-                } else if (msg.createdAtMs) {
-                    dateObj = new Date(msg.createdAtMs);
-                }
-
-                if (dateObj) {
-                    const timeEl = document.createElement('span');
-                    timeEl.className = 'text-[10px] text-slate-400 shrink-0 mb-0.5';
-                    timeEl.textContent = `${dateObj.getHours().toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}`;
-                    bubbleRow.appendChild(timeEl);
-                }
-
-                // 自分のメッセージの削除ボタン
-                if (isMine && msg.id) {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.title = '削除';
-                    delBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-red-500 p-1 transition-opacity';
-                    delBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>`;
-                    delBtn.addEventListener('click', () => deleteMessage(msg.id));
-                    bubbleRow.appendChild(delBtn);
-                }
-
-                contentCol.appendChild(bubbleRow);
-                rowDiv.appendChild(contentCol);
-                chatMessages.appendChild(rowDiv);
-            });
-
-            if (isNearBottom) {
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-        }
-
-        // メッセージ削除処理
-        async function deleteMessage(messageId) {
-            if (!currentUser) return;
-            if (isDemoMode) {
-                demoMessages = demoMessages.filter(m => m.id !== messageId);
-                renderMessages(demoMessages);
-                return;
-            }
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', messageId));
-            } catch (error) {
-                console.error('Delete error:', error);
-                showToast('メッセージの削除に失敗しました', 'error');
-            }
-        }
-
         // メッセージ送信処理
-        async function sendMessage() {
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
             const text = messageInput.value.trim();
             if (!text || !currentUser) return;
 
@@ -703,45 +725,41 @@
 
             if (isDemoMode) {
                 demoMessages.push({
-                    id: 'demo-' + Date.now(),
+                    id: 'msg-' + Date.now(),
                     uid: currentUser.uid,
-                    displayName: currentUser.displayName || 'ゲストユーザー',
-                    photoURL: currentUser.photoURL || null,
-                    text: text,
-                    createdAtMs: Date.now()
+                    displayName: currentUser.displayName || 'ゲスト',
+                    photoURL: currentUser.photoURL || '',
+                    text,
+                    createdAt: Date.now()
                 });
                 renderMessages(demoMessages);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
                 return;
             }
 
             try {
-                const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
-                await addDoc(messagesRef, {
+                sendButton.disabled = true;
+                await addDoc(collection(db, 'messages'), {
+                    text,
                     uid: currentUser.uid,
-                    displayName: currentUser.displayName || 'ゲストユーザー',
-                    photoURL: currentUser.photoURL || null,
-                    text: text,
-                    createdAtMs: Date.now(),
-                    timestamp: serverTimestamp()
+                    displayName: currentUser.displayName || (currentUser.isAnonymous ? 'ゲストユーザー' : 'ユーザー'),
+                    photoURL: currentUser.photoURL || '',
+                    createdAt: serverTimestamp()
                 });
-                chatMessages.scrollTop = chatMessages.scrollHeight;
             } catch (error) {
-                console.error('Send Message Error:', error);
-                showToast('送信に失敗しました: ' + error.message, 'error');
+                console.error('Send message error:', error);
+                showToast('送信エラー: ' + error.message, 'error');
+                messageInput.value = text;
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
             }
-        }
-
-        // フォーム送信 & Enterキー対応
-        chatForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            sendMessage();
         });
 
+        // Enterキーで送信（Shift+Enterで改行、日本語変換中は送信しない）
         messageInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
                 e.preventDefault();
-                sendMessage();
+                chatForm.dispatchEvent(new Event('submit'));
             }
         });
 
@@ -751,9 +769,9 @@
             messageInput.style.height = Math.min(messageInput.scrollHeight, 128) + 'px';
         });
 
-        // Firebase設定モーダルの開閉と適用
+        // 設定モーダルの開閉
         function openConfigModal() {
-            const current = resolveFirebaseConfig();
+            const current = getActiveConfig();
             if (current) {
                 configTextarea.value = JSON.stringify(current, null, 2);
             }
@@ -770,20 +788,26 @@
         cancelConfigBtn.addEventListener('click', closeConfigModal);
 
         applyConfigBtn.addEventListener('click', async () => {
-            const raw = configTextarea.value.trim();
-            if (!raw) {
-                showToast('firebaseConfig を入力してください', 'error');
-                return;
-            }
             try {
-                const parsedConfig = parseConfigText(raw);
-                window.__runtimeFirebaseConfig = parsedConfig;
+                const parsed = parseConfigInput(configTextarea.value);
+                if (!parsed) {
+                    showToast('設定を入力してください', 'error');
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
                 closeConfigModal();
-                showToast('Firebase設定を適用しました！再接続します...', 'success');
+                showToast('Firebase設定を保存しました。再接続します...', 'success');
                 await setupFirebase();
-            } catch (err) {
-                showToast(err.message, 'error');
+            } catch (error) {
+                showToast('形式エラー: ' + error.message, 'error');
             }
+        });
+
+        resetConfigBtn.addEventListener('click', async () => {
+            localStorage.removeItem(STORAGE_KEY);
+            closeConfigModal();
+            showToast('初期設定（stage-plot26）に戻しました');
+            await setupFirebase();
         });
 
         // アプリ起動
