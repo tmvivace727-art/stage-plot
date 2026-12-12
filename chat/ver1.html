@@ -114,11 +114,19 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <div id="admin-badge-header" class="hidden mr-2 px-2 py-1 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold rounded">管理者モード</div>
+                    <button id="btn-chat-search" class="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors" title="メッセージ検索">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </button>
                     <label id="broadcast-toggle" class="hidden items-center gap-2 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/30 dark:text-red-400 px-3 py-1.5 rounded-lg cursor-pointer">
                         <input type="checkbox" id="broadcast-checkbox" class="rounded text-red-600"> お知らせ一斉送信
                     </label>
                 </div>
             </header>
+
+            <!-- 検索バー（トグル式） -->
+            <div id="chat-search-bar" class="hidden bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-2 z-10">
+                <input type="text" id="chat-search-input" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" placeholder="現在のルーム内を検索...">
+            </div>
 
             <!-- メッセージ表示エリア -->
             <div class="flex-1 overflow-y-auto p-4 sm:p-6 chat-bg relative" id="chat-messages"></div>
@@ -190,6 +198,10 @@
                     <label class="block text-xs font-bold text-slate-500 mb-1">アイコン画像URL (任意)</label>
                     <input type="url" id="edit-profile-avatar" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="https://...">
                 </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">ひとこと (ステータス)</label>
+                    <input type="text" id="edit-profile-bio" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="よろしくお願いします！" maxlength="30">
+                </div>
             </div>
             <div class="mt-6 flex justify-end gap-2">
                 <button id="btn-close-profile" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">キャンセル</button>
@@ -201,22 +213,20 @@
     <!-- モーダル: グループ作成 -->
     <div id="modal-group" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
-            <h3 class="text-lg font-bold mb-4 dark:text-white">新規グループ作成</h3>
+            <h3 class="text-lg font-bold mb-4 dark:text-white">グループ作成</h3>
             <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-500 mb-1">グループ名</label>
-                    <input type="text" id="new-group-name" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="例: プロジェクトチーム">
+                    <input type="text" id="new-group-name" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="例: 開発チーム">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-500 mb-1">メンバー選択</label>
-                    <div id="group-member-list" class="max-h-40 overflow-y-auto space-y-1 border border-slate-200 dark:border-slate-700 rounded-lg p-2">
-                        <!-- JS生成 -->
-                    </div>
+                    <div id="group-member-list" class="max-h-40 overflow-y-auto space-y-1"></div>
                 </div>
             </div>
             <div class="mt-6 flex justify-end gap-2">
                 <button id="btn-close-group" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">キャンセル</button>
-                <button id="btn-save-group" class="px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">作成</button>
+                <button id="btn-save-group" class="px-4 py-2 text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg">作成</button>
             </div>
         </div>
     </div>
@@ -270,10 +280,11 @@
             btnEmoji: document.getElementById('btn-emoji'), emojiPicker: document.getElementById('emoji-picker'),
             imageInput: document.getElementById('image-input'), imagePreview: document.getElementById('image-preview'), imgPreviewImg: document.getElementById('image-preview-img'), btnCancelImage: document.getElementById('cancel-image-btn'),
             replyPreview: document.getElementById('reply-preview'), replyTargetName: document.getElementById('reply-target-name'), replyTargetText: document.getElementById('reply-target-text'), btnCancelReply: document.getElementById('cancel-reply-btn'),
-            modalProfile: document.getElementById('modal-profile'), editProfileName: document.getElementById('edit-profile-name'), editProfileAvatar: document.getElementById('edit-profile-avatar'),
+            modalProfile: document.getElementById('modal-profile'), editProfileName: document.getElementById('edit-profile-name'), editProfileAvatar: document.getElementById('edit-profile-avatar'), editProfileBio: document.getElementById('edit-profile-bio'),
             modalGroup: document.getElementById('modal-group'), groupMemberList: document.getElementById('group-member-list'), newGroupName: document.getElementById('new-group-name'),
             btnNewGroup: document.getElementById('btn-new-group'), broadcastToggle: document.getElementById('broadcast-toggle'), broadcastCheckbox: document.getElementById('broadcast-checkbox'),
-            themeToggle: document.getElementById('theme-toggle-btn')
+            themeToggle: document.getElementById('theme-toggle-btn'),
+            btnChatSearch: document.getElementById('btn-chat-search'), chatSearchBar: document.getElementById('chat-search-bar'), chatSearchInput: document.getElementById('chat-search-input')
         };
 
         // --- Utils ---
@@ -326,12 +337,13 @@
         function updateMyProfileUI() {
             const u = allUsers.find(x => x.uid === currentUser.uid) || currentUser;
             const name = u.displayName || 'ゲスト';
+            const bio = u.bio || 'ステータス未設定';
             const avatar = u.photoURL ? `<img src="${escapeHtml(u.photoURL)}" class="w-10 h-10 rounded-full object-cover">` : `<div class="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold">${name.charAt(0)}</div>`;
             document.getElementById('my-profile-sidebar').innerHTML = `
                 ${avatar}
-                <div class="flex flex-col">
-                    <span class="text-sm font-bold dark:text-white">${escapeHtml(name)} ${isAdmin ? '👑' : ''}</span>
-                    <span class="text-[10px] text-emerald-600 dark:text-emerald-400">オンライン</span>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-sm font-bold dark:text-white truncate">${escapeHtml(name)} ${isAdmin ? '👑' : ''}</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(bio)}</span>
                 </div>`;
         }
 
@@ -351,7 +363,11 @@
                         if (unsubscribeMessages) unsubscribeMessages();
                         if (unsubscribeUsers) unsubscribeUsers();
                         if (unsubscribeRooms) unsubscribeRooms();
-                        D.app.classList.add('hidden'); D.login.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                        
+                        D.app.classList.add('hidden'); 
+                        D.app.classList.remove('flex'); // ログアウト後の真っ白バグ修正
+                        D.login.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                        currentUser = null; isAdmin = false;
                     }
                 });
             } catch (e) {
@@ -365,7 +381,11 @@
                 await signInWithPopup(auth, new GoogleAuthProvider()); 
             } catch(e) { 
                 console.error(e);
-                showToast('ログインエラー (ポップアップがブロックされた可能性があります)', 'error'); 
+                if (e.code === 'auth/popup-blocked') {
+                    showToast('ポップアップがブロックされました。ブラウザの設定を確認してください。', 'error');
+                } else {
+                    showToast('ログインエラー: ' + e.message, 'error'); 
+                }
             }
         });
 
@@ -513,12 +533,16 @@
                 allUsers.forEach(u => {
                     if (u.uid === currentUser?.uid || (q && !u.displayName.toLowerCase().includes(q))) return;
                     const avatar = u.photoURL ? `<img src="${escapeHtml(u.photoURL)}" class="w-full h-full object-cover">` : `<span class="font-bold">${u.displayName.charAt(0)}</span>`;
+                    const bio = u.bio ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(u.bio)}</div>` : '';
                     html += `
                         <div onclick="startDm('${u.uid}', '${escapeHtml(u.displayName)}')" class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
                             <div class="w-12 h-12 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 overflow-hidden relative">
                                 ${avatar} ${u.isOnline ? `<div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>` : ''}
                             </div>
-                            <div class="flex-1 min-w-0 dark:text-white"><h3 class="text-sm font-bold truncate">${escapeHtml(u.displayName)} ${u.banned?'<span class="text-red-500 text-xs">(BAN)</span>':''}</h3></div>
+                            <div class="flex-1 min-w-0 dark:text-white">
+                                <h3 class="text-sm font-bold truncate">${escapeHtml(u.displayName)} ${u.banned?'<span class="text-red-500 text-xs">(BAN)</span>':''}</h3>
+                                ${bio}
+                            </div>
                         </div>`;
                 });
             } else if (currentTab === 'admin' && isAdmin) {
@@ -548,21 +572,45 @@
 
         window.deleteMsg = async function(id) { await deleteDoc(doc(db, 'artifacts/chat-app/public/data/messages', id)); };
 
+        // 検索機能のイベント
+        let chatSearchQuery = '';
+        D.btnChatSearch.addEventListener('click', () => {
+            D.chatSearchBar.classList.toggle('hidden');
+            if (!D.chatSearchBar.classList.contains('hidden')) D.chatSearchInput.focus();
+            else { chatSearchQuery = ''; D.chatSearchInput.value = ''; renderMessages(); }
+        });
+        D.chatSearchInput.addEventListener('input', e => {
+            chatSearchQuery = e.target.value.toLowerCase();
+            renderMessages();
+        });
+
         function renderMessages() {
-            const msgs = currentRoomId === 'admin_all' ? allMessages : allMessages.filter(m => (m.roomId || 'global') === currentRoomId);
+            let msgs = currentRoomId === 'admin_all' ? allMessages : allMessages.filter(m => (m.roomId || 'global') === currentRoomId);
+            if (chatSearchQuery) msgs = msgs.filter(m => m.text && m.text.toLowerCase().includes(chatSearchQuery));
+            
             const sorted = msgs.sort((a,b) => (a.createdAt?.toMillis?.()||0) - (b.createdAt?.toMillis?.()||0));
             
             if (sorted.length === 0) {
-                D.chatMessages.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-slate-400"><p>メッセージがありません</p></div>`; return;
+                D.chatMessages.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-slate-400"><p>${chatSearchQuery ? '一致するメッセージがありません' : 'メッセージがありません'}</p></div>`; return;
             }
 
-            let html = '', prevUid = null, unreadToMark = [];
+            let html = '', prevUid = null, prevDateStr = null, unreadToMark = [];
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
 
             sorted.forEach(m => {
                 const isMine = currentUser && m.uid === currentUser.uid;
                 const isSys = m.isSystem;
+                const msgDate = m.createdAt?.toDate ? m.createdAt.toDate() : new Date();
                 const time = formatTime(m.createdAt);
+                const dateStr = msgDate.toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', weekday: 'short' });
                 
+                // 日付セパレーターの表示
+                if (prevDateStr !== dateStr && currentRoomId !== 'admin_all') {
+                    html += `<div class="flex justify-center my-4"><div class="bg-slate-200/60 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] px-3 py-1 rounded-full font-bold shadow-sm">${dateStr}</div></div>`;
+                    prevDateStr = dateStr;
+                    prevUid = null; // 日付が変わったらアイコンを再表示
+                }
+
                 // 既読処理のチェック
                 if (!isMine && !isSys && m.roomId !== 'admin_all' && currentRoomId !== 'admin_all') {
                     if (!(m.readBy||[]).includes(currentUser?.uid)) unreadToMark.push(m.id);
@@ -580,7 +628,11 @@
                     </div>` : '';
                     
                 const imgHtml = m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" class="max-w-[200px] rounded-lg mt-1 cursor-pointer hover:opacity-90" onclick="window.open(this.src)">` : '';
-                const textHtml = escapeHtml(m.text).replace(/\n/g, '<br>');
+                
+                // URLの自動リンク化
+                const linkClass = isMine ? 'text-blue-100 underline hover:text-white' : 'text-blue-500 underline hover:text-blue-600';
+                const textHtml = escapeHtml(m.text).replace(/\n/g, '<br>').replace(urlRegex, `<a href="$1" target="_blank" class="${linkClass}">$1</a>`);
+                
                 const readCount = (m.readBy||[]).length;
                 const readLabel = (isMine && currentRoomId !== 'admin_all' && readCount > 0) ? `<span class="text-[10px] text-blue-500 dark:text-blue-400 font-bold ml-1">既読 ${readCount}</span>` : '';
                 
@@ -610,15 +662,21 @@
                     if (currentRoomId === 'admin_all') {
                         let rName = m.roomId;
                         if (rName === 'global') rName = 'グローバル';
-                        else if (rName && rName.includes('_')) rName = 'DM';
+                        else if (rName && rName.includes('_')) {
+                            // DMの謎の長い文字列を「ユーザーA ⇔ ユーザーB」に変換
+                            const uids = rName.split('_');
+                            const u1 = allUsers.find(u => u.uid === uids[0])?.displayName || '不明';
+                            const u2 = allUsers.find(u => u.uid === uids[1])?.displayName || '不明';
+                            rName = `${u1} ⇔ ${u2} (DM)`;
+                        }
                         else {
                             const foundRoom = allCustomRooms.find(r => r.id === m.roomId);
                             if (foundRoom) rName = foundRoom.name;
                         }
-                        roomLabel = `<span class="bg-slate-200 dark:bg-slate-700 px-1 rounded ml-1">${escapeHtml(rName)}</span>`;
+                        roomLabel = `<span class="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 px-1.5 py-0.5 rounded text-[9px] font-bold ml-1">${escapeHtml(rName)}</span>`;
                     }
                     
-                    const nameLabel = (!prevUid || prevUid !== m.uid || currentRoomId === 'admin_all') ? `<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 ml-1 mb-1">${escapeHtml(m.displayName)} ${roomLabel}</div>` : '';
+                    const nameLabel = (!prevUid || prevUid !== m.uid || currentRoomId === 'admin_all') ? `<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 ml-1 mb-1 flex items-center">${escapeHtml(m.displayName)} ${roomLabel}</div>` : '';
 
                     html += `
                         <div class="flex items-start gap-2 mb-${prevUid===m.uid ? '1' : '3'} max-w-[85%]">
@@ -638,10 +696,12 @@
                 prevUid = m.uid;
             });
             D.chatMessages.innerHTML = html;
-            D.chatMessages.scrollTop = D.chatMessages.scrollHeight;
+            
+            // 検索中以外は一番下へスクロール
+            if (!chatSearchQuery) D.chatMessages.scrollTop = D.chatMessages.scrollHeight;
 
             // 既読フラグの一括更新
-            if (unreadToMark.length > 0) {
+            if (unreadToMark.length > 0 && !chatSearchQuery) {
                 unreadToMark.forEach(id => {
                     updateDoc(doc(db, 'artifacts/chat-app/public/data/messages', id), { readBy: arrayUnion(currentUser.uid) }).catch(()=>{});
                 });
@@ -708,11 +768,16 @@
         document.getElementById('my-profile-sidebar').addEventListener('click', () => {
             D.editProfileName.value = currentUser?.displayName || '';
             D.editProfileAvatar.value = currentUser?.photoURL || '';
+            D.editProfileBio.value = allUsers.find(x => x.uid === currentUser?.uid)?.bio || '';
             D.modalProfile.classList.remove('hidden');
         });
         document.getElementById('btn-close-profile').addEventListener('click', () => D.modalProfile.classList.add('hidden'));
         document.getElementById('btn-save-profile').addEventListener('click', async () => {
-            await setDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { displayName: D.editProfileName.value, photoURL: D.editProfileAvatar.value }, { merge: true });
+            await setDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { 
+                displayName: D.editProfileName.value, 
+                photoURL: D.editProfileAvatar.value,
+                bio: D.editProfileBio.value
+            }, { merge: true });
             D.modalProfile.classList.add('hidden'); showToast('プロフィールを更新しました', 'success');
         });
 
