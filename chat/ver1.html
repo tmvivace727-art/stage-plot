@@ -31,28 +31,6 @@
         }
         .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
         .dark .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
-        
-        /* プレミアム機能: カスタムフォント */
-        body.font-rounded { font-family: 'M PLUS Rounded 1c', sans-serif; }
-        body.font-serif { font-family: 'Shippori Mincho', serif; }
-        
-        /* プレミアム機能: 着せかえ背景 */
-        .bg-sakura {
-            background-color: #ffeff5 !important;
-            background-image: radial-gradient(#ffb6c1 1.5px, transparent 1.5px) !important;
-            background-size: 20px 20px !important;
-        }
-        .dark .bg-sakura { background-color: #4a1c27 !important; background-image: radial-gradient(#fb7185 1px, transparent 1px) !important; }
-        .bg-night {
-            background-color: #0f172a !important;
-            background-image: radial-gradient(#38bdf8 1px, transparent 1px) !important;
-            background-size: 30px 30px !important;
-        }
-        .bg-cat {
-            background-color: #fef3c7 !important;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%23d97706' stroke-width='1' stroke-opacity='0.15'%3E%3Cpath d='M12 2C8.686 2 6 4.686 6 8c0 1.84.84 3.473 2.155 4.544C7.03 14.28 5 17.51 5 21h14c0-3.49-2.03-6.72-3.155-8.456C17.16 11.473 18 9.84 18 8c0-3.314-2.686-6-6-6zm0 0v2'/%3E%3C/svg%3E") !important;
-        }
-        .dark .bg-cat { background-color: #451a03 !important; }
     </style>
 </head>
 <body class="h-[100dvh] overflow-hidden text-slate-800 dark:text-slate-200 antialiased flex flex-col md:flex-row select-none sm:select-auto bg-slate-100 dark:bg-[#1e1f22] transition-colors duration-300">
@@ -244,32 +222,6 @@
                     <input type="text" id="edit-profile-bio" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="よろしくお願いします！" maxlength="30">
                 </div>
             </div>
-            
-            <div class="mt-5 p-3 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-700/20 rounded-xl border border-amber-200/50 dark:border-amber-700/30">
-                <div class="flex items-center gap-1 mb-3">
-                    <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
-                    <span class="text-xs font-bold text-amber-700 dark:text-amber-400">プレミアム機能 (着せかえ)</span>
-                </div>
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">アプリのフォント</label>
-                        <select id="edit-profile-font" class="w-full bg-white dark:bg-slate-700 border-none rounded py-1.5 px-2 text-xs font-medium dark:text-white focus:ring-2 focus:ring-amber-200 transition-all outline-none">
-                            <option value="default">標準 (ゴシック)</option>
-                            <option value="rounded">丸ゴシック (かわいい)</option>
-                            <option value="serif">明朝体 (エレガント)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">チャット背景</label>
-                        <select id="edit-profile-bg" class="w-full bg-white dark:bg-slate-700 border-none rounded py-1.5 px-2 text-xs font-medium dark:text-white focus:ring-2 focus:ring-amber-200 transition-all outline-none">
-                            <option value="default">標準パターン</option>
-                            <option value="sakura">桜 (春テーマ)</option>
-                            <option value="night">星空 (夜テーマ)</option>
-                            <option value="cat">ねこパターン</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
 
             <div class="mt-6 flex justify-end gap-2">
                 <button id="btn-close-profile" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">キャンセル</button>
@@ -359,7 +311,6 @@
             imageInput: document.getElementById('image-input'), imagePreview: document.getElementById('image-preview'), imgPreviewImg: document.getElementById('image-preview-img'), btnCancelImage: document.getElementById('cancel-image-btn'),
             replyPreview: document.getElementById('reply-preview'), replyTargetName: document.getElementById('reply-target-name'), replyTargetText: document.getElementById('reply-target-text'), btnCancelReply: document.getElementById('cancel-reply-btn'),
             modalProfile: document.getElementById('modal-profile'), editProfileName: document.getElementById('edit-profile-name'), editProfileAvatar: document.getElementById('edit-profile-avatar'), editProfileBio: document.getElementById('edit-profile-bio'),
-            editProfileFont: document.getElementById('edit-profile-font'), editProfileBg: document.getElementById('edit-profile-bg'),
             modalGroup: document.getElementById('modal-group'), groupMemberList: document.getElementById('group-member-list'), newGroupName: document.getElementById('new-group-name'),
             btnNewGroup: document.getElementById('btn-new-group'), broadcastToggle: document.getElementById('broadcast-toggle'), broadcastCheckbox: document.getElementById('broadcast-checkbox'),
             themeToggle: document.getElementById('theme-toggle-btn'),
@@ -376,6 +327,17 @@
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => D.toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none'), 3000);
         }
+
+        // デスクトップ通知の表示関数
+        function showDesktopNotification(msg) {
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'granted') {
+                const title = `${msg.displayName || '名無し'}`;
+                const body = msg.text || (msg.sticker ? 'スタンプを送信しました' : (msg.imageUrl ? '画像を送信しました' : '新しいメッセージ'));
+                new Notification(title, { body: body, icon: msg.photoURL || '' });
+            }
+        }
+
         const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[m]));
         const formatTime = t => t ? `${String((t.toDate?t.toDate():new Date(t)).getHours()).padStart(2,'0')}:${String((t.toDate?t.toDate():new Date(t)).getMinutes()).padStart(2,'0')}` : '';
 
@@ -413,6 +375,11 @@
             currentUser = user;
             isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
             
+            // 初回ログイン時に通知の許可をリクエスト
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+            
             D.login.classList.add('opacity-0', 'pointer-events-none');
             setTimeout(() => D.login.classList.add('hidden'), 300);
             D.app.classList.remove('hidden'); D.app.classList.add('flex');
@@ -447,16 +414,9 @@
             document.getElementById('my-profile-sidebar').innerHTML = `
                 ${avatar}
                 <div class="flex flex-col min-w-0">
-                    <span class="text-sm font-bold dark:text-white truncate">${escapeHtml(name)} ${isAdmin ? '👑' : (u.premiumBg || u.premiumFont ? '🌟' : '')}</span>
+                    <span class="text-sm font-bold dark:text-white truncate">${escapeHtml(name)} ${isAdmin ? '👑' : ''}</span>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(bio)}</span>
                 </div>`;
-                
-            // プレミアムテーマ・フォントの適用
-            document.body.classList.remove('font-rounded', 'font-serif');
-            if (u.premiumFont && u.premiumFont !== 'default') document.body.classList.add(`font-${u.premiumFont}`);
-            
-            D.chatMessages.classList.remove('bg-sakura', 'bg-night', 'bg-cat');
-            if (u.premiumBg && u.premiumBg !== 'default') D.chatMessages.classList.add(`bg-${u.premiumBg}`);
         }
 
         async function setupFirebase() {
@@ -508,8 +468,26 @@
 
         // --- Data Listening ---
         function startListening() {
+            let isInitMessages = true;
             unsubscribeMessages = onSnapshot(collection(db, 'artifacts/chat-app/public/data/messages'), snap => {
                 allMessages = []; snap.forEach(d => allMessages.push({ id: d.id, ...d.data() }));
+                
+                // 新規メッセージに対する通知処理
+                if (!isInitMessages) {
+                    snap.docChanges().forEach(change => {
+                        if (change.type === 'added') {
+                            const m = change.doc.data();
+                            if (m.uid !== currentUser?.uid && !m.isSystem) {
+                                // 他のルームからのメッセージ、または画面が裏側にある時に通知する
+                                if (document.hidden || currentRoomId !== (m.roomId || 'global')) {
+                                    showDesktopNotification(m);
+                                }
+                            }
+                        }
+                    });
+                }
+                isInitMessages = false;
+
                 calculateUnread(); renderSidebar(); renderMessages();
             });
             unsubscribeUsers = onSnapshot(collection(db, 'artifacts/chat-app/public/data/users'), snap => {
@@ -1008,8 +986,6 @@
             D.editProfileName.value = currentUser?.displayName || '';
             D.editProfileAvatar.value = currentUser?.photoURL || '';
             D.editProfileBio.value = u?.bio || '';
-            D.editProfileFont.value = u?.premiumFont || 'default';
-            D.editProfileBg.value = u?.premiumBg || 'default';
             D.modalProfile.classList.remove('hidden');
         });
         document.getElementById('btn-close-profile').addEventListener('click', () => D.modalProfile.classList.add('hidden'));
@@ -1017,9 +993,7 @@
             await setDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { 
                 displayName: D.editProfileName.value, 
                 photoURL: D.editProfileAvatar.value,
-                bio: D.editProfileBio.value,
-                premiumFont: D.editProfileFont.value,
-                premiumBg: D.editProfileBg.value
+                bio: D.editProfileBio.value
             }, { merge: true });
             D.modalProfile.classList.add('hidden'); showToast('プロフィールを更新しました', 'success');
         });
