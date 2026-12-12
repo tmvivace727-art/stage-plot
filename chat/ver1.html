@@ -538,6 +538,8 @@
         }
 
         // --- Chat Logic ---
+        const CHAT_PATH = 'artifacts/nexus-chat/public/data/messages';
+
         function renderMessages(messages) {
             const sorted = [...messages].sort((a,b) => getMillis(a.createdAt) - getMillis(b.createdAt));
             const container = DOM.chatMessages;
@@ -647,7 +649,7 @@
                     }
 
                     try {
-                        const docRef = doc(db, 'messages', id);
+                        const docRef = doc(db, 'artifacts/chat-app/public/data/messages', id);
                         if (action === 'delete') await deleteDoc(docRef);
                         else if (action === 'like') await updateDoc(docRef, { likes: increment(1) });
                     } catch (e) {
@@ -659,7 +661,7 @@
 
         function startListeningMessages() {
             if (unsubscribeMessages) unsubscribeMessages();
-            const col = collection(db, 'messages');
+            const col = collection(db, 'artifacts/chat-app/public/data/messages');
             unsubscribeMessages = onSnapshot(col, 
                 (snap) => {
                     const list = [];
@@ -701,7 +703,7 @@
 
             try {
                 DOM.btnSend.disabled = true;
-                await addDoc(collection(db, 'messages'), {
+                await addDoc(collection(db, 'artifacts/chat-app/public/data/messages'), {
                     text,
                     uid: currentUser.uid,
                     displayName: currentUser.displayName || (currentUser.isAnonymous?'ゲスト':'ユーザー'),
