@@ -12,6 +12,7 @@
         }
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Shippori+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', 'Noto Sans JP', sans-serif; }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -30,6 +31,28 @@
         }
         .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
         .dark .bubble-shadow { box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        
+        /* プレミアム機能: カスタムフォント */
+        body.font-rounded { font-family: 'M PLUS Rounded 1c', sans-serif; }
+        body.font-serif { font-family: 'Shippori Mincho', serif; }
+        
+        /* プレミアム機能: 着せかえ背景 */
+        .bg-sakura {
+            background-color: #ffeff5 !important;
+            background-image: radial-gradient(#ffb6c1 1.5px, transparent 1.5px) !important;
+            background-size: 20px 20px !important;
+        }
+        .dark .bg-sakura { background-color: #4a1c27 !important; background-image: radial-gradient(#fb7185 1px, transparent 1px) !important; }
+        .bg-night {
+            background-color: #0f172a !important;
+            background-image: radial-gradient(#38bdf8 1px, transparent 1px) !important;
+            background-size: 30px 30px !important;
+        }
+        .bg-cat {
+            background-color: #fef3c7 !important;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%23d97706' stroke-width='1' stroke-opacity='0.15'%3E%3Cpath d='M12 2C8.686 2 6 4.686 6 8c0 1.84.84 3.473 2.155 4.544C7.03 14.28 5 17.51 5 21h14c0-3.49-2.03-6.72-3.155-8.456C17.16 11.473 18 9.84 18 8c0-3.314-2.686-6-6-6zm0 0v2'/%3E%3C/svg%3E") !important;
+        }
+        .dark .bg-cat { background-color: #451a03 !important; }
     </style>
 </head>
 <body class="h-[100dvh] overflow-hidden text-slate-800 dark:text-slate-200 antialiased flex flex-col md:flex-row select-none sm:select-auto bg-slate-100 dark:bg-[#1e1f22] transition-colors duration-300">
@@ -156,6 +179,15 @@
                 </button>
             </div>
 
+            <!-- スタンプパレット (絶対配置) -->
+            <div id="sticker-picker" class="hidden absolute bottom-[72px] sm:bottom-20 left-12 sm:left-16 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700/50 rounded-xl shadow-2xl shadow-amber-500/10 p-3 z-50 grid grid-cols-4 sm:grid-cols-4 gap-2 max-w-[280px]">
+                <div class="col-span-4 text-xs font-bold text-amber-500 mb-1 flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                    プレミアムスタンプ
+                </div>
+                <!-- JSで生成 -->
+            </div>
+
             <!-- 絵文字パレット (絶対配置) -->
             <div id="emoji-picker" class="hidden absolute bottom-[72px] sm:bottom-20 left-2 sm:left-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50 grid grid-cols-6 sm:grid-cols-5 gap-1 max-w-[95vw] overflow-x-auto">
                 <!-- JSで生成 -->
@@ -163,13 +195,17 @@
 
             <!-- 入力エリア -->
             <footer id="chat-footer" class="bg-white dark:bg-[#313338] p-2 sm:p-4 border-t border-slate-200 dark:border-[#1e1f22] shrink-0 z-30 relative">
-                <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-2 bg-slate-100 dark:bg-[#383a40] rounded-3xl p-1.5 border border-slate-200 dark:border-transparent focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+                <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-1 sm:gap-2 bg-slate-100 dark:bg-[#383a40] rounded-3xl p-1.5 border border-slate-200 dark:border-transparent focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                     
-                    <button type="button" id="btn-emoji" class="p-2.5 text-slate-400 hover:text-amber-500 transition-colors shrink-0">
+                    <button type="button" id="btn-emoji" class="p-2 sm:p-2.5 text-slate-400 hover:text-amber-500 transition-colors shrink-0" title="絵文字">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     </button>
+                    
+                    <button type="button" id="btn-sticker" class="p-2 sm:p-2.5 text-slate-400 hover:text-amber-500 transition-colors shrink-0" title="プレミアムスタンプ">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
+                    </button>
 
-                    <label class="p-2.5 text-slate-400 hover:text-blue-500 transition-colors shrink-0 cursor-pointer">
+                    <label class="p-2 sm:p-2.5 text-slate-400 hover:text-blue-500 transition-colors shrink-0 cursor-pointer" title="画像添付">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                         <input type="file" id="image-input" accept="image/*" class="hidden">
                     </label>
@@ -191,8 +227,8 @@
     </div>
 
     <!-- モーダル: プロフィール編集 -->
-    <div id="modal-profile" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+    <div id="modal-profile" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl my-auto">
             <h3 class="text-lg font-bold mb-4 dark:text-white">プロフィール編集</h3>
             <div class="space-y-4">
                 <div>
@@ -208,9 +244,36 @@
                     <input type="text" id="edit-profile-bio" class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white border-transparent rounded-lg px-3 py-2" placeholder="よろしくお願いします！" maxlength="30">
                 </div>
             </div>
+            
+            <div class="mt-5 p-3 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-700/20 rounded-xl border border-amber-200/50 dark:border-amber-700/30">
+                <div class="flex items-center gap-1 mb-3">
+                    <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                    <span class="text-xs font-bold text-amber-700 dark:text-amber-400">プレミアム機能 (着せかえ)</span>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">アプリのフォント</label>
+                        <select id="edit-profile-font" class="w-full bg-white dark:bg-slate-700 border-none rounded py-1.5 px-2 text-xs font-medium dark:text-white focus:ring-2 focus:ring-amber-200 transition-all outline-none">
+                            <option value="default">標準 (ゴシック)</option>
+                            <option value="rounded">丸ゴシック (かわいい)</option>
+                            <option value="serif">明朝体 (エレガント)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">チャット背景</label>
+                        <select id="edit-profile-bg" class="w-full bg-white dark:bg-slate-700 border-none rounded py-1.5 px-2 text-xs font-medium dark:text-white focus:ring-2 focus:ring-amber-200 transition-all outline-none">
+                            <option value="default">標準パターン</option>
+                            <option value="sakura">桜 (春テーマ)</option>
+                            <option value="night">星空 (夜テーマ)</option>
+                            <option value="cat">ねこパターン</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
             <div class="mt-6 flex justify-end gap-2">
                 <button id="btn-close-profile" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">キャンセル</button>
-                <button id="btn-save-profile" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">保存</button>
+                <button id="btn-save-profile" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-md">保存</button>
             </div>
         </div>
     </div>
@@ -259,6 +322,14 @@
 
         const ADMIN_EMAILS = ['tm.vivace.727@gmail.com', 'ka27173@sit-kashiwa.com'];
         const EMOJIS = ['😀','😂','😍','😎','🤔','😭','👍','🔥','✨','🎉','❤️','👀'];
+        
+        // プレミアムスタンプのダミーデータ（SVGアイコンを使用）
+        const PREMIUM_STICKERS = [
+            { id: 'st1', label: 'OK!', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l3 3 5-6"/></svg>' },
+            { id: 'st2', label: 'NO...', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>' },
+            { id: 'st3', label: 'LOVE', svg: '<svg viewBox="0 0 24 24" fill="#ec4899" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>' },
+            { id: 'st4', label: 'WOW', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2L2 22h20L12 2zm0 14h.01M12 9v4"/></svg>' }
+        ];
 
         let app, auth, db, storage, currentUser = null;
         let unsubscribeMessages = null, unsubscribeUsers = null, unsubscribeRooms = null;
@@ -284,9 +355,11 @@
             chatMessages: document.getElementById('chat-messages'), msgInput: document.getElementById('message-input'), btnSend: document.getElementById('send-button'), chatForm: document.getElementById('chat-form'),
             toast: document.getElementById('toast-message'), toastText: document.getElementById('toast-text'), toastIcon: document.getElementById('toast-icon'),
             btnEmoji: document.getElementById('btn-emoji'), emojiPicker: document.getElementById('emoji-picker'),
+            btnSticker: document.getElementById('btn-sticker'), stickerPicker: document.getElementById('sticker-picker'),
             imageInput: document.getElementById('image-input'), imagePreview: document.getElementById('image-preview'), imgPreviewImg: document.getElementById('image-preview-img'), btnCancelImage: document.getElementById('cancel-image-btn'),
             replyPreview: document.getElementById('reply-preview'), replyTargetName: document.getElementById('reply-target-name'), replyTargetText: document.getElementById('reply-target-text'), btnCancelReply: document.getElementById('cancel-reply-btn'),
             modalProfile: document.getElementById('modal-profile'), editProfileName: document.getElementById('edit-profile-name'), editProfileAvatar: document.getElementById('edit-profile-avatar'), editProfileBio: document.getElementById('edit-profile-bio'),
+            editProfileFont: document.getElementById('edit-profile-font'), editProfileBg: document.getElementById('edit-profile-bg'),
             modalGroup: document.getElementById('modal-group'), groupMemberList: document.getElementById('group-member-list'), newGroupName: document.getElementById('new-group-name'),
             btnNewGroup: document.getElementById('btn-new-group'), broadcastToggle: document.getElementById('broadcast-toggle'), broadcastCheckbox: document.getElementById('broadcast-checkbox'),
             themeToggle: document.getElementById('theme-toggle-btn'),
@@ -374,9 +447,16 @@
             document.getElementById('my-profile-sidebar').innerHTML = `
                 ${avatar}
                 <div class="flex flex-col min-w-0">
-                    <span class="text-sm font-bold dark:text-white truncate">${escapeHtml(name)} ${isAdmin ? '👑' : ''}</span>
+                    <span class="text-sm font-bold dark:text-white truncate">${escapeHtml(name)} ${isAdmin ? '👑' : (u.premiumBg || u.premiumFont ? '🌟' : '')}</span>
                     <span class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(bio)}</span>
                 </div>`;
+                
+            // プレミアムテーマ・フォントの適用
+            document.body.classList.remove('font-rounded', 'font-serif');
+            if (u.premiumFont && u.premiumFont !== 'default') document.body.classList.add(`font-${u.premiumFont}`);
+            
+            D.chatMessages.classList.remove('bg-sakura', 'bg-night', 'bg-cat');
+            if (u.premiumBg && u.premiumBg !== 'default') D.chatMessages.classList.add(`bg-${u.premiumBg}`);
         }
 
         async function setupFirebase() {
@@ -683,9 +763,22 @@
                     
                 const imgHtml = m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" class="max-w-[200px] rounded-lg mt-1 cursor-pointer hover:opacity-90" onclick="window.open(this.src)">` : '';
                 
+                // スタンプ表示の対応
+                let stickerHtml = '';
+                let contentContainerClass = "bg-white dark:bg-[#383a40] text-slate-800 dark:text-white rounded-[1.2rem] px-3.5 py-2 text-[15px] bubble-shadow break-words border border-slate-100/50 dark:border-transparent";
+                
+                if (m.sticker) {
+                    const st = PREMIUM_STICKERS.find(s => s.id === m.sticker);
+                    if (st) {
+                        stickerHtml = `<div class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-lg opacity-90 hover:opacity-100 transition-opacity">${st.svg}</div>`;
+                        // スタンプの時は通常の吹き出し背景を消す
+                        contentContainerClass = "text-slate-800 dark:text-white bg-transparent";
+                    }
+                }
+                
                 // URLの自動リンク化
-                const linkClass = isMine ? 'text-blue-100 underline hover:text-white' : 'text-blue-500 underline hover:text-blue-600';
-                const textHtml = escapeHtml(m.text).replace(/\n/g, '<br>').replace(urlRegex, `<a href="$1" target="_blank" class="${linkClass}">$1</a>`);
+                const linkClass = isMine && !m.sticker ? 'text-blue-100 underline hover:text-white' : 'text-blue-500 underline hover:text-blue-600';
+                const textHtml = m.text ? escapeHtml(m.text).replace(/\n/g, '<br>').replace(urlRegex, `<a href="$1" target="_blank" class="${linkClass}">$1</a>`) : '';
                 
                 const readCount = (m.readBy||[]).length;
                 const readLabel = (isMine && currentRoomId !== 'admin_all' && readCount > 0) ? `<span class="text-[10px] text-blue-500 dark:text-blue-400 font-bold ml-1">既読 ${readCount}</span>` : '';
@@ -697,13 +790,14 @@
                     </div>`;
 
                 if (isMine && currentRoomId !== 'admin_all') {
+                    const mineContainerClass = m.sticker ? "bg-transparent" : "bg-[#128C7E] sm:bg-blue-600 text-white rounded-[1.2rem] rounded-br-[4px] px-3.5 py-2 text-[15px] bubble-shadow break-words";
                     html += `
                         <div class="flex flex-col items-end mb-3">
                             <div class="flex items-end max-w-[85%] group">
                                 ${actionMenu}
                                 <div class="flex flex-col items-end mr-1 mb-1 shrink-0"><span class="text-[10px] text-slate-400">${time}</span>${readLabel}</div>
-                                <div class="bg-[#128C7E] sm:bg-blue-600 text-white rounded-[1.2rem] rounded-br-[4px] px-3.5 py-2 text-[15px] bubble-shadow break-words">
-                                    ${replyHtml} ${textHtml} ${imgHtml}
+                                <div class="${mineContainerClass}">
+                                    ${replyHtml} ${textHtml} ${imgHtml} ${stickerHtml}
                                 </div>
                             </div>
                         </div>`;
@@ -738,8 +832,8 @@
                             <div class="flex flex-col items-start min-w-0">
                                 ${nameLabel}
                                 <div class="flex items-end group">
-                                    <div class="bg-white dark:bg-[#383a40] text-slate-800 dark:text-white rounded-[1.2rem] rounded-tl-[4px] px-3.5 py-2 text-[15px] bubble-shadow break-words border border-slate-100/50 dark:border-transparent">
-                                        ${replyHtml} ${textHtml} ${imgHtml}
+                                    <div class="${contentContainerClass} ${!m.sticker ? 'rounded-tl-[4px]' : ''}">
+                                        ${replyHtml} ${textHtml} ${imgHtml} ${stickerHtml}
                                     </div>
                                     <span class="text-[10px] text-slate-400 ml-1 mb-1 shrink-0">${time}</span>
                                     ${actionMenu}
@@ -778,9 +872,36 @@
         D.btnCancelImage.addEventListener('click', cancelImage);
 
         // Emoji Picker
-        D.btnEmoji.addEventListener('click', () => D.emojiPicker.classList.toggle('hidden'));
+        D.btnEmoji.addEventListener('click', () => {
+            D.emojiPicker.classList.toggle('hidden');
+            D.stickerPicker.classList.add('hidden');
+        });
         D.emojiPicker.innerHTML = EMOJIS.map(e => `<button type="button" class="text-xl p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded" onclick="insertEmoji('${e}')">${e}</button>`).join('');
         window.insertEmoji = function(e) { D.msgInput.value += e; D.emojiPicker.classList.add('hidden'); D.msgInput.focus(); D.btnSend.disabled = false; };
+
+        // Sticker Picker (プレミアム機能)
+        D.btnSticker.addEventListener('click', () => {
+            D.stickerPicker.classList.toggle('hidden');
+            D.emojiPicker.classList.add('hidden');
+        });
+        D.stickerPicker.innerHTML += PREMIUM_STICKERS.map(s => 
+            `<button type="button" class="p-2 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-xl transition-colors flex flex-col items-center gap-1" onclick="sendSticker('${s.id}')">
+                <div class="w-12 h-12 drop-shadow-sm">${s.svg}</div>
+                <span class="text-[9px] font-bold text-amber-600/70 dark:text-amber-400/70">${s.label}</span>
+            </button>`
+        ).join('');
+        
+        window.sendSticker = async function(stickerId) {
+            D.stickerPicker.classList.add('hidden');
+            if (!currentUser) return;
+            try {
+                await addDoc(collection(db, 'artifacts/chat-app/public/data/messages'), {
+                    roomId: currentRoomId, text: '', sticker: stickerId, uid: currentUser.uid, displayName: currentUser.displayName || '名無し', photoURL: currentUser.photoURL || '',
+                    createdAt: serverTimestamp(), isSystem: false, imageUrl: null, replyTo: replyingTo, readBy: []
+                });
+                cancelReply();
+            } catch (err) { showToast('スタンプ送信失敗', 'error'); }
+        };
 
         // タイピング状態の送信・管理
         let typingTimeout;
@@ -859,11 +980,36 @@
         
         D.msgInput.addEventListener('input', () => { D.btnSend.disabled = !D.msgInput.value.trim() && !pendingImageFile; });
 
+        // Enterキーで送信 (Shift+Enterで改行)
+        D.msgInput.addEventListener('keydown', e => {
+            // 日本語入力中（変換中）のEnterキーは無視する
+            if (e.isComposing) return;
+            
+            // モバイル端末（画面幅768px未満 または タッチ対応）の判定
+            const isMobile = window.matchMedia("(max-width: 767px)").matches || navigator.maxTouchPoints > 0;
+            
+            if (e.key === 'Enter' && !e.shiftKey) {
+                if (isMobile) {
+                    // スマホ・タブレット時はEnterキーは通常の「改行」として扱い、自動送信しない
+                    return; 
+                }
+                
+                // PCの場合は送信処理
+                e.preventDefault(); // デフォルトの改行を防ぐ
+                if (!D.btnSend.disabled) {
+                    D.chatForm.requestSubmit(); // フォームの送信処理を呼び出す
+                }
+            }
+        });
+
         // --- Modals (Profile & Group) ---
         document.getElementById('my-profile-sidebar').addEventListener('click', () => {
+            const u = allUsers.find(x => x.uid === currentUser?.uid);
             D.editProfileName.value = currentUser?.displayName || '';
             D.editProfileAvatar.value = currentUser?.photoURL || '';
-            D.editProfileBio.value = allUsers.find(x => x.uid === currentUser?.uid)?.bio || '';
+            D.editProfileBio.value = u?.bio || '';
+            D.editProfileFont.value = u?.premiumFont || 'default';
+            D.editProfileBg.value = u?.premiumBg || 'default';
             D.modalProfile.classList.remove('hidden');
         });
         document.getElementById('btn-close-profile').addEventListener('click', () => D.modalProfile.classList.add('hidden'));
@@ -871,7 +1017,9 @@
             await setDoc(doc(db, 'artifacts/chat-app/public/data/users', currentUser.uid), { 
                 displayName: D.editProfileName.value, 
                 photoURL: D.editProfileAvatar.value,
-                bio: D.editProfileBio.value
+                bio: D.editProfileBio.value,
+                premiumFont: D.editProfileFont.value,
+                premiumBg: D.editProfileBg.value
             }, { merge: true });
             D.modalProfile.classList.add('hidden'); showToast('プロフィールを更新しました', 'success');
         });
