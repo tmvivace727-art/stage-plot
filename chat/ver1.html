@@ -432,9 +432,9 @@
             else iconSvg = '<div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg></div>';
             D.roomIcon.innerHTML = iconSvg;
 
-            document.getElementById('chat-footer').classList.toggle('hidden', id === 'admin_all');
+            document.getElementById('chat-footer').classList.remove('hidden');
             document.getElementById('admin-badge-header').classList.toggle('hidden', id !== 'admin_all');
-            D.broadcastToggle.classList.toggle('hidden', !isAdmin || id === 'admin_all');
+            D.broadcastToggle.classList.toggle('hidden', !isAdmin);
             
             if (window.innerWidth < 768) {
                 document.querySelector('aside').classList.add('hidden');
@@ -470,7 +470,7 @@
                     </div>`;
 
                 // Custom Groups
-                const myGroups = allCustomRooms.filter(r => r.members.includes(currentUser?.uid));
+                const myGroups = allCustomRooms.filter(r => r.members && r.members.includes(currentUser?.uid));
                 if (myGroups.length > 0) html += `<div class="px-3 pt-4 pb-1 text-xs font-bold text-slate-400 uppercase">グループ</div>`;
                 myGroups.forEach(r => {
                     if (q && !r.name.toLowerCase().includes(q)) return;
@@ -484,12 +484,21 @@
 
                 // DMs
                 const myDms = new Set();
-                allMessages.forEach(m => { if (m.roomId && m.roomId.includes(currentUser?.uid) && m.roomId !== 'global' && !allCustomRooms.find(r=>r.id===m.roomId)) myDms.add(m.roomId); });
+                allMessages.forEach(m => { 
+                    if (m.roomId && m.roomId.includes('_') && m.roomId.includes(currentUser?.uid) && m.roomId !== 'admin_all') {
+                        myDms.add(m.roomId);
+                    } 
+                });
+                
+                if (currentRoomId && currentRoomId.includes('_') && currentRoomId.includes(currentUser?.uid) && currentRoomId !== 'admin_all') {
+                    myDms.add(currentRoomId);
+                }
+
                 if (myDms.size > 0) html += `<div class="px-3 pt-4 pb-1 text-xs font-bold text-slate-400 uppercase">ダイレクトメッセージ</div>`;
                 myDms.forEach(id => {
-                    const otherUid = id.replace(currentUser.uid, '').replace('_', '');
+                    const otherUid = id.split('_').find(u => u !== currentUser.uid) || id;
                     const u = allUsers.find(x => x.uid === otherUid);
-                    const name = u ? u.displayName : '不明';
+                    const name = u ? u.displayName : '退会したユーザー';
                     if (q && !name.toLowerCase().includes(q)) return;
                     const avatar = u?.photoURL ? `<img src="${escapeHtml(u.photoURL)}" class="w-full h-full object-cover">` : `<span class="font-bold">${name.charAt(0)}</span>`;
                     html += `
@@ -557,7 +566,7 @@
                 const time = formatTime(m.createdAt);
                 
                 // 既読処理のチェック
-                if (!isMine && !isSys && m.roomId !== 'admin_all') {
+                if (!isMine && !isSys && m.roomId !== 'admin_all' && currentRoomId !== 'admin_all') {
                     if (!(m.readBy||[]).includes(currentUser?.uid)) unreadToMark.push(m.id);
                 }
 
@@ -713,9 +722,11 @@
             const checked = Array.from(document.querySelectorAll('.group-member-cb:checked')).map(cb => cb.value);
             if (!name || checked.length === 0) { showToast('名前と1名以上のメンバーが必要です', 'error'); return; }
             if (!isDemoMode) {
-                await addDoc(collection(db, 'artifacts/chat-app/public/data/rooms'), {
+                const docRef = await addDoc(collection(db, 'artifacts/chat-app/public/data/rooms'), {
                     name, type: 'group', members: [currentUser.uid, ...checked], createdAt: serverTimestamp(), createdBy: currentUser.uid
                 });
+                selectRoom(docRef.id, name, 'グループチャット');
+                switchTab('rooms');
             }
             D.modalGroup.classList.add('hidden'); showToast('グループを作成しました', 'success');
         });
