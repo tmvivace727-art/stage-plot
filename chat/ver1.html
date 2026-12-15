@@ -343,31 +343,36 @@
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 currentUser = user;
-                const userDoc = await getDoc(doc(db, `${FIRESTORE_PATH}/users`, user.uid));
-                const userData = userDoc.exists() ? userDoc.data() : { isBanned: false, isAdmin: false };
-                
-                isBanned = userData.isBanned || false;
-                isAdmin = userData.isAdmin || false; // DBでフラグ管理
+                try {
+                    const userDoc = await getDoc(doc(db, `${FIRESTORE_PATH}/users`, user.uid));
+                    const userData = userDoc.exists() ? userDoc.data() : { isBanned: false, isAdmin: false };
+                    
+                    isBanned = userData.isBanned || false;
+                    isAdmin = userData.isAdmin || false; // DBでフラグ管理
 
-                if (isBanned) {
-                    D.loginScreen.classList.add("hidden");
-                    D.mainApp.classList.add("hidden");
-                    D.banScreen.classList.remove("hidden");
-                    return;
+                    if (isBanned) {
+                        D.loginScreen.classList.add("hidden");
+                        D.mainApp.classList.add("hidden");
+                        D.banScreen.classList.remove("hidden");
+                        return;
+                    }
+
+                    await setDoc(doc(db, `${FIRESTORE_PATH}/users`, user.uid), {
+                        uid: user.uid,
+                        displayName: user.displayName,
+                        photoURL: user.photoURL,
+                        email: user.email,
+                        lastSeen: serverTimestamp(),
+                        isOnline: true,
+                        status: "online"
+                    }, { merge: true });
+                } catch(error) {
+                    console.error("Firestore Login Error:", error);
+                    showToast("データベース権限エラー：Firebaseのセキュリティルールを確認してください", "error");
                 }
 
-                await setDoc(doc(db, `${FIRESTORE_PATH}/users`, user.uid), {
-                    uid: user.uid,
-                    displayName: user.displayName,
-                    photoURL: user.photoURL,
-                    email: user.email,
-                    lastSeen: serverTimestamp(),
-                    isOnline: true,
-                    status: "online"
-                }, { merge: true });
-
-                D.myAvatar.src = user.photoURL;
-                D.myName.textContent = user.displayName;
+                D.myAvatar.src = user.photoURL || "https://placehold.co/80x80";
+                D.myName.textContent = user.displayName || "ユーザー";
                 D.loginScreen.classList.add("hidden");
                 D.mainApp.classList.remove("hidden");
                 if (isAdmin) D.tabAdmin.classList.remove("hidden");
@@ -390,9 +395,21 @@
             }
         });
 
-        D.btnGoogleLogin.onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => showToast("ログイン失敗", "error"));
+        D.btnGoogleLogin.onclick = () => {
+            signInWithPopup(auth, new GoogleAuthProvider()).catch(e => {
+                console.error("Login Error:", e);
+                if (e.code === 'auth/unauthorized-domain') {
+                    showToast("エラー: Firebase Authentication でこのサイトのドメインを許可してください", "error");
+                } else if (e.code === 'auth/popup-closed-by-user') {
+                    showToast("ログインがキャンセルされました", "error");
+                } else {
+                    showToast(`ログイン失敗: ${e.message}`, "error");
+                }
+            });
+        };
+        
         D.btnLogout.onclick = async () => {
-            if (currentUser) await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false });
+            if (currentUser) await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false }).catch(()=>{});
             signOut(auth);
         };
 
@@ -409,11 +426,13 @@
             onSnapshot(collection(db, `${FIRESTORE_PATH}/users`), snap => {
                 allUsers = snap.docs.map(d => d.data());
                 renderSidebar();
-            });
+            }, err => console.error("Users listener error:", err));
+            
             onSnapshot(collection(db, `${FIRESTORE_PATH}/groups`), snap => {
                 allGroups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderSidebar();
-            });
+            }, err => console.error("Groups listener error:", err));
+            
             onSnapshot(query(collection(db, `${FIRESTORE_PATH}/messages`), orderBy("createdAt", "asc")), snap => {
                 const oldLen = allMessages.length;
                 allMessages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -425,7 +444,7 @@
                 }
                 renderMessages();
                 renderSidebar(); // Unread counts
-            });
+            }, err => console.error("Messages listener error:", err));
         }
 
         // Notification
