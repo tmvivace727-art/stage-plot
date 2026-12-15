@@ -91,7 +91,12 @@
             
             <div class="space-y-3 mb-5">
                 <input id="login-email" type="email" placeholder="メールアドレス" class="w-full px-4 py-3 bg-slate-100/80 dark:bg-discord-input rounded-2xl dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all border border-transparent focus:border-blue-300">
-                <input id="login-password" type="password" placeholder="パスワード (6文字以上)" class="w-full px-4 py-3 bg-slate-100/80 dark:bg-discord-input rounded-2xl dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all border border-transparent focus:border-blue-300">
+                <div class="relative">
+                    <input id="login-password" type="password" placeholder="パスワード (小文字と数字を含む6文字以上)" class="w-full px-4 py-3 pr-12 bg-slate-100/80 dark:bg-discord-input rounded-2xl dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all border border-transparent focus:border-blue-300">
+                    <button id="btn-toggle-password" type="button" class="absolute inset-y-0 right-1 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors" title="パスワードを表示">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </button>
+                </div>
                 <div class="flex gap-2 pt-1">
                     <button id="btn-email-login" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-2xl transition-all shadow-sm active:scale-95 text-sm">ログイン</button>
                     <button id="btn-email-register" class="flex-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold py-3 rounded-2xl transition-all shadow-sm active:scale-95 text-sm">新規登録</button>
@@ -519,7 +524,7 @@
 
         const D = {};
         const elementsToBind = [
-            "login-screen", "btn-google-login", "login-email", "login-password", "btn-email-login", "btn-email-register",
+            "login-screen", "btn-google-login", "login-email", "login-password", "btn-toggle-password", "btn-email-login", "btn-email-register",
             "saved-accounts-section", "saved-accounts-list", "banned-screen", "btn-banned-logout",
             "app-container", "sidebar-overlay", "app-sidebar", "btn-edit-profile",
             "my-avatar", "my-status-dot", "my-name", "my-admin-crown", "my-status-text",
@@ -657,33 +662,85 @@
         D.btnEmoji.addEventListener("click", (e) => { e.stopPropagation(); D.emojiPicker.classList.toggle("hidden"); });
         document.addEventListener("click", (e) => { if (!D.emojiPicker.contains(e.target) && e.target !== D.btnEmoji) D.emojiPicker.classList.add("hidden"); });
 
+        D.btnTogglePassword.addEventListener("click", () => {
+            if (D.loginPassword.type === "password") {
+                D.loginPassword.type = "text";
+                D.btnTogglePassword.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
+            } else {
+                D.loginPassword.type = "password";
+                D.btnTogglePassword.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
+            }
+        });
+
         function getSavedAccounts() { try { return JSON.parse(localStorage.getItem("nexus-saved-accounts")) || []; } catch { return []; } }
-        function saveAccountToLocal(email) {
-            if (!email) return; const accounts = getSavedAccounts();
-            if (!accounts.includes(email)) { accounts.unshift(email); localStorage.setItem("nexus-saved-accounts", JSON.stringify(accounts.slice(0, 5))); }
+        function saveAccountToLocal(user) {
+            if (!user || (!user.email && !user.displayName)) return;
+            const accounts = getSavedAccounts();
+            const email = user.email || "";
+            const uid = user.uid;
+            const displayName = user.displayName || email.split("@")[0] || "ユーザー";
+            const photoURL = user.photoURL || "https://placehold.co/100";
+            const provider = user.providerData?.[0]?.providerId || "password";
+
+            const info = { uid, email, displayName, photoURL, provider };
+            const filtered = accounts.filter(a => a.uid !== uid && (a.email ? a.email !== email : true));
+            filtered.unshift(info);
+            localStorage.setItem("nexus-saved-accounts", JSON.stringify(filtered.slice(0, 5)));
             renderSavedAccounts();
         }
         function renderSavedAccounts() {
             const accounts = getSavedAccounts();
             if (accounts.length > 0) {
                 D.savedAccountsSection.classList.remove("hidden");
-                D.savedAccountsList.innerHTML = accounts.map(email => `<button type="button" class="saved-account-btn w-full text-left px-4 py-2.5 bg-slate-50 dark:bg-discord-darkest hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors border border-slate-200 dark:border-slate-700/50 flex items-center gap-3" data-email="${escapeHtml(email)}"><span class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">👤</span><span class="truncate">${escapeHtml(email)}</span></button>`).join("");
-                document.querySelectorAll(".saved-account-btn").forEach(btn => btn.addEventListener("click", (e) => { D.loginEmail.value = e.currentTarget.dataset.email; D.loginPassword.focus(); }));
+                const normalizedAccounts = accounts.map(a => typeof a === 'string' ? { email: a, displayName: a, photoURL: "https://placehold.co/100", provider: "password" } : a);
+                D.savedAccountsList.innerHTML = normalizedAccounts.map((a, i) => `
+                    <button type="button" class="saved-account-btn w-full text-left px-4 py-2.5 bg-slate-50 dark:bg-discord-darkest hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors border border-slate-200 dark:border-slate-700/50 flex items-center gap-3" data-idx="${i}">
+                        <img src="${escapeHtml(a.photoURL)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-600">
+                        <div class="truncate flex-1">
+                            <div class="truncate leading-tight">${escapeHtml(a.displayName)}</div>
+                            ${a.email ? `<div class="text-[10px] text-slate-500 font-normal truncate">${escapeHtml(a.email)}</div>` : ''}
+                        </div>
+                        ${a.provider === 'google.com' ? `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>` : `<span class="text-xs">✉️</span>`}
+                    </button>
+                `).join("");
+                
+                document.querySelectorAll(".saved-account-btn").forEach(btn => btn.addEventListener("click", async (e) => {
+                    const acc = normalizedAccounts[e.currentTarget.dataset.idx];
+                    if (acc.provider === 'google.com') {
+                        try { const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: "select_account", login_hint: acc.email }); await signInWithPopup(auth, provider); } catch(err) { showToast("Googleログインエラー", "error"); }
+                    } else { D.loginEmail.value = acc.email; D.loginPassword.focus(); }
+                }));
             } else { D.savedAccountsSection.classList.add("hidden"); }
         }
         renderSavedAccounts();
 
+        function validatePassword(pass) {
+            return pass.length >= 6 && /[a-z]/.test(pass) && /\d/.test(pass);
+        }
+
         D.btnEmailRegister.addEventListener("click", async () => {
             const email = D.loginEmail.value.trim(), pass = D.loginPassword.value;
-            if (!email || pass.length < 6) return showToast("メールアドレスと6文字以上のパスワードを入力", "warning");
-            try { D.btnEmailRegister.disabled = true; await createUserWithEmailAndPassword(auth, email, pass); saveAccountToLocal(email); showToast("作成しました！", "success"); }
-            catch (err) { showToast("登録エラー: " + err.message, "error"); } finally { D.btnEmailRegister.disabled = false; }
+            if (!email) return showToast("メールアドレスを入力してください", "warning");
+            if (!validatePassword(pass)) return showToast("パスワードは小文字と数字を含む6文字以上にしてください", "warning");
+            try { D.btnEmailRegister.disabled = true; await createUserWithEmailAndPassword(auth, email, pass); showToast("作成しました！", "success"); }
+            catch (err) { 
+                let msg = err.message;
+                if (err.code === "auth/email-already-in-use") msg = "このメールアドレスは既に登録されています";
+                else if (err.code === "auth/invalid-email") msg = "無効なメールアドレスです";
+                else if (err.code === "auth/operation-not-allowed") msg = "メール登録が許可されていません(Firebase設定を確認)";
+                showToast("登録エラー: " + msg, "error"); 
+            } finally { D.btnEmailRegister.disabled = false; }
         });
         D.btnEmailLogin.addEventListener("click", async () => {
             const email = D.loginEmail.value.trim(), pass = D.loginPassword.value;
             if (!email || !pass) return showToast("入力してください", "warning");
-            try { D.btnEmailLogin.disabled = true; await signInWithEmailAndPassword(auth, email, pass); saveAccountToLocal(email); showToast("ログインしました", "success"); }
-            catch (err) { showToast("エラー: パスワードやメールが間違っています", "error"); } finally { D.btnEmailLogin.disabled = false; }
+            try { D.btnEmailLogin.disabled = true; await signInWithEmailAndPassword(auth, email, pass); showToast("ログインしました", "success"); }
+            catch (err) { 
+                let msg = "パスワードやメールが間違っています";
+                if (err.code === "auth/user-not-found" || err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") msg = "メールアドレスまたはパスワードが違います";
+                else if (err.code === "auth/operation-not-allowed") msg = "メールログインが許可されていません(設定確認)";
+                showToast("エラー: " + msg, "error"); 
+            } finally { D.btnEmailLogin.disabled = false; }
         });
         D.btnSwitchAccount.addEventListener("click", async () => { await handleSignOut(); renderSavedAccounts(); showToast("アカウントを切り替えます", "info"); });
 
@@ -711,6 +768,7 @@
                 return;
             }
             currentUser = user; D.loginScreen.classList.add("hidden");
+            saveAccountToLocal(user);
             try {
                 const userRef = doc(db, `${FIRESTORE_PATH}/users`, user.uid);
                 const snap = await getDoc(userRef);
