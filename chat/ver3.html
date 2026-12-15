@@ -535,6 +535,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import {
             getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
@@ -542,17 +543,19 @@
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-        // Firebase設定
+        // Firebase設定（新しいプロジェクトに接続）
         const firebaseConfig = {
-            apiKey: "AIzaSyDzHWwCI_MDh5qJDPJY4YcYR6sGyKI7cME",
-            authDomain: "stage-plot26.firebaseapp.com",
-            projectId: "stage-plot26",
-            storageBucket: "stage-plot26.firebasestorage.app",
-            messagingSenderId: "818529840234",
-            appId: "1:818529840234:web:dfed9f20b1e21ac8932e13"
+            apiKey: "AIzaSyA8qrejpfSDqivN1AjKPmT8q8-2FLMVhX4",
+            authDomain: "chat-cb195.firebaseapp.com",
+            projectId: "chat-cb195",
+            storageBucket: "chat-cb195.firebasestorage.app",
+            messagingSenderId: "100294931097",
+            appId: "1:100294931097:web:b7bd2ac540020b77cf7e08",
+            measurementId: "G-V2CH6XJBXC"
         };
 
         const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app); // アナリティクスの初期化
         const auth = getAuth(app);
         const db = getFirestore(app);
         const storage = getStorage(app);
