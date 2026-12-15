@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja" class="h-full overflow-x-hidden">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Nexus Chat Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -72,19 +72,19 @@
                 font-size: 14px !important;
             }
         }
-        /* スマホでの画面はみ出し・下部見切れ防止 */
-        html, body {
-            width: 100%;
-            max-width: 100%;
-            overflow-x: hidden;
-            overscroll-behavior: none;
-        }
-        .safe-bottom-area {
-            padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
-        }
     </style>
 </head>
-<body class="fixed inset-0 bg-slate-100 dark:bg-discord-darkest text-slate-800 dark:text-discord-text h-[100dvh] w-full max-w-full overflow-hidden select-none sm:select-auto">
+<body class="bg-slate-100 dark:bg-discord-darkest text-slate-800 dark:text-discord-text h-[100dvh] w-screen overflow-hidden select-none sm:select-auto">
+
+    <!-- ログイン画面 -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 dark:from-discord-darkest dark:via-discord-darker dark:to-discord-bg p-4">
+        <div class="bg-white/95 dark:bg-discord-darker backdrop-blur-md p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center border border-white/20 dark:border-slate-700/50">
+            <div class="w-16 h-16 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-2xl mx-auto flex items-center justify-center shadow-lg mb-5 text-white">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">Nexus Chat Pro</h1>
             <p class="text-xs text-slate-500 dark:text-discord-muted mb-7">リアルタイム・マルチ機能コミュニケーション</p>
             <button id="btn-google-login" class="w-full bg-white dark:bg-discord-bg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-3 hover:bg-slate-50 dark:hover:bg-discord-hover transition-all shadow-sm hover:shadow-md active:scale-95">
                 <svg class="w-5 h-5" viewBox="0 0 24 24">
@@ -109,13 +109,13 @@
     </div>
 
     <!-- メインアプリ画面 -->
-    <div id="app-container" class="hidden h-full w-full max-w-full flex relative overflow-hidden">
+    <div id="app-container" class="hidden h-full w-full flex relative overflow-hidden">
         
         <!-- モバイル用サイドバー背景オーバーレイ -->
         <div id="sidebar-overlay" class="hidden fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-xs"></div>
 
         <!-- サイドバー -->
-        <aside id="app-sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-full sm:w-80 max-w-full bg-white dark:bg-discord-darker border-r border-slate-200 dark:border-discord-darkest flex flex-col transition-transform duration-200 ease-out translate-x-0">
+        <aside id="app-sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-full sm:w-80 bg-white dark:bg-discord-darker border-r border-slate-200 dark:border-discord-darkest flex flex-col transition-transform duration-200 ease-out translate-x-0">
             <!-- 自分のプロフィールヘッダー -->
             <div class="p-3.5 border-b border-slate-200 dark:border-discord-darkest flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-discord-darkest/50">
                 <div id="btn-edit-profile" class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:bg-slate-200/60 dark:hover:bg-discord-hover p-1.5 rounded-xl transition-colors flex-1" title="プロフィール編集">
@@ -172,7 +172,7 @@
         </aside>
 
         <!-- メインチャット画面 -->
-        <main id="app-main" class="flex-1 flex flex-col w-full max-w-full min-w-0 bg-white dark:bg-discord-bg h-full relative overflow-hidden">
+        <main id="app-main" class="flex-1 flex flex-col min-w-0 bg-white dark:bg-discord-bg h-full relative">
             
             <!-- チャット上部ヘッダー -->
             <header class="h-16 px-3 sm:px-5 border-b border-slate-200 dark:border-discord-darkest flex items-center justify-between gap-2 bg-white/95 dark:bg-discord-bg/95 backdrop-blur-sm z-10 shrink-0">
@@ -220,7 +220,7 @@
             <div id="typing-indicator" class="hidden px-4 py-1 text-[11px] font-medium text-slate-500 dark:text-discord-muted bg-white/80 dark:bg-discord-bg/80"></div>
 
             <!-- 下部入力エリア -->
-            <div class="px-2 pt-2 sm:p-3.5 safe-bottom-area bg-white dark:bg-discord-bg border-t border-slate-200 dark:border-discord-darkest shrink-0 relative w-full max-w-full">
+            <div class="p-2.5 sm:p-3.5 bg-white dark:bg-discord-bg border-t border-slate-200 dark:border-discord-darkest shrink-0 relative">
                 
                 <!-- 引用返信プレビュー -->
                 <div id="reply-preview" class="hidden mb-2 px-3 py-2 bg-slate-100 dark:bg-discord-darker rounded-xl flex items-center justify-between border-l-4 border-blue-500">
@@ -246,34 +246,34 @@
                     <div id="emoji-grid" class="grid grid-cols-7 gap-1 text-xl"></div>
                 </div>
 
-                <form id="chat-form" class="flex items-end gap-1 sm:gap-2 w-full max-w-full min-w-0 bg-slate-100 dark:bg-discord-input rounded-2xl p-1 sm:p-1.5 border border-slate-200/80 dark:border-transparent focus-within:ring-2 focus-within:ring-blue-500/50">
+                <form id="chat-form" class="flex items-end gap-1.5 sm:gap-2 bg-slate-100 dark:bg-discord-input rounded-2xl p-1.5 border border-slate-200/80 dark:border-transparent focus-within:ring-2 focus-within:ring-blue-500/50">
                     <div class="flex items-center shrink-0">
-                        <button id="btn-emoji" type="button" class="p-1.5 sm:p-2 text-slate-500 dark:text-discord-muted hover:text-amber-500 rounded-xl transition-colors" title="絵文字">
+                        <button id="btn-emoji" type="button" class="p-2 text-slate-500 dark:text-discord-muted hover:text-amber-500 rounded-xl transition-colors" title="絵文字">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                         </button>
-                        <label class="p-1.5 sm:p-2 text-slate-500 dark:text-discord-muted hover:text-blue-500 rounded-xl transition-colors cursor-pointer" title="画像・ファイル添付">
+                        <label class="p-2 text-slate-500 dark:text-discord-muted hover:text-blue-500 rounded-xl transition-colors cursor-pointer" title="画像・ファイル添付">
                             <input id="image-input" type="file" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
                             </svg>
                         </label>
-                        <button id="btn-poll-modal" type="button" class="p-1.5 sm:p-2 text-slate-500 dark:text-discord-muted hover:text-emerald-500 rounded-xl transition-colors" title="アンケート作成">
+                        <button id="btn-poll-modal" type="button" class="p-2 text-slate-500 dark:text-discord-muted hover:text-emerald-500 rounded-xl transition-colors" title="アンケート作成">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                             </svg>
                         </button>
-                        <button id="btn-record" type="button" class="p-1.5 sm:p-2 text-slate-500 dark:text-discord-muted hover:text-red-500 rounded-xl transition-colors" title="ボイスメッセージ録音">
+                        <button id="btn-record" type="button" class="p-2 text-slate-500 dark:text-discord-muted hover:text-red-500 rounded-xl transition-colors" title="ボイスメッセージ録音">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
                             </svg>
                         </button>
                     </div>
 
-                    <textarea id="message-input" rows="1" placeholder="メッセージを入力..." class="flex-1 min-w-0 w-full bg-transparent resize-none border-0 focus:outline-none py-2 px-1 max-h-32 text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-discord-muted"></textarea>
+                    <textarea id="message-input" rows="1" placeholder="メッセージを入力..." class="flex-1 bg-transparent resize-none border-0 focus:outline-none py-2 px-1.5 max-h-32 text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-discord-muted"></textarea>
 
-                    <button id="btn-send" type="submit" disabled class="p-2 sm:p-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white rounded-xl transition-all shrink-0 shadow-sm active:scale-95">
+                    <button id="btn-send" type="submit" disabled class="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white rounded-xl transition-all shrink-0 shadow-sm active:scale-95">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                         </svg>
@@ -689,25 +689,13 @@
         }
         D.btnMenu.addEventListener("click", openSidebarMobile);
         D.sidebarOverlay.addEventListener("click", closeSidebarMobile);
-
-        // モバイルブラウザのアドレスバー・キーボード表示時の高さ自動調整
-        function syncMobileViewport() {
-            if (window.visualViewport) {
-                document.body.style.height = `${window.visualViewport.height}px`;
-                document.body.style.top = `${window.visualViewport.offsetTop}px`;
-            }
+        window.addEventListener("resize", () => {
             if (window.innerWidth >= 768) {
                 D.sidebar.classList.remove("-translate-x-full");
                 D.sidebar.classList.add("translate-x-0");
                 D.sidebarOverlay.classList.add("hidden");
             }
-        }
-        window.addEventListener("resize", syncMobileViewport);
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener("resize", syncMobileViewport);
-            window.visualViewport.addEventListener("scroll", syncMobileViewport);
-        }
-        syncMobileViewport();
+        });
 
         // 認証処理
         D.btnGoogleLogin.addEventListener("click", async () => {
