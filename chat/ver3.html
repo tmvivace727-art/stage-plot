@@ -249,8 +249,13 @@
                 誰かが入力中...
             </div>
 
+            <!-- 監視モードバナー -->
+            <div id="monitor-banner" class="hidden px-4 py-2.5 bg-indigo-600/95 backdrop-blur-md text-white text-center text-xs font-bold shadow-md z-20 shrink-0 flex items-center justify-center gap-2">
+                <span class="text-lg">👁️</span> 現在監視モードで閲覧中です（発言・操作不可）
+            </div>
+
             <!-- フォーム領域 -->
-            <div class="px-3 sm:px-4 py-3 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl border-t border-slate-200 dark:border-discord-darkest shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] safe-bottom-area z-20 shrink-0">
+            <div id="chat-form-container" class="px-3 sm:px-4 py-3 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl border-t border-slate-200 dark:border-discord-darkest shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] safe-bottom-area z-20 shrink-0">
                 
                 <!-- 返信プレビュー -->
                 <div id="reply-preview" class="hidden mb-2 px-3 py-2 bg-slate-100 dark:bg-discord-input rounded-xl border-l-4 border-blue-500 flex items-center justify-between text-xs animate-msg shadow-sm">
@@ -521,6 +526,10 @@
         let isRecording = false, mediaRecorder = null, audioChunks = [];
         let typingTimeout = null, initialMessagesLoaded = false, forceScrollToBottom = true;
         let unsubUsers = null, unsubRooms = null, unsubMessages = null;
+        
+        // 新規追加変数
+        let isMonitorMode = false;
+        const NG_WORDS = ["死ね", "殺す", "きもい", "キモい", "うざい", "ウザい", "バカ", "アホ", "カス"];
         const MESSAGE_LIMIT = 500;
         const markedRead = new Set();
 
@@ -535,7 +544,7 @@
             "room-icon", "room-title", "room-subtitle", "admin-broadcast-ui",
             "broadcast-checkbox", "btn-room-settings", "btn-chat-search",
             "chat-search-bar", "chat-search-input", "btn-close-chat-search",
-            "pinned-messages-area", "chat-messages", "typing-indicator",
+            "pinned-messages-area", "chat-messages", "typing-indicator", "monitor-banner", "chat-form-container",
             "reply-preview", "reply-target-name", "reply-target-text", "cancel-reply-btn",
             "image-preview", "image-preview-img", "audio-preview-player", "image-preview-text", "cancel-image-btn",
             "emoji-picker", "emoji-grid", "chat-form", "btn-emoji", "image-input",
@@ -802,14 +811,23 @@
                     const st = sm[me.status] || sm.online;
                     D.myStatusDot.className = `absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ${st.c} border-2 border-white dark:border-discord-darker`;
                     D.myStatusText.textContent = me.bio ? `${st.l}・${me.bio}` : st.l;
+                    
+                    // ミュート（発言禁止）状態のUI制御
+                    if (me.isMuted) {
+                        D.msgInput.disabled = true; D.msgInput.placeholder = "⚠️ 現在発言が制限されています";
+                        D.btnSend.disabled = true; D.btnRecord.disabled = true; D.btnEmoji.disabled = true;
+                    } else {
+                        D.msgInput.disabled = false; D.msgInput.placeholder = "メッセージを送信...";
+                        D.btnRecord.disabled = false; D.btnEmoji.disabled = false;
+                        updateSendButtonState();
+                    }
                 }
 
                 D.myAdminCrown.classList.toggle("hidden", !isAdmin);
-                D.tabAdmin.classList.toggle("hidden", !isAdmin); // 初期化時の非表示制御
-                D.adminBroadcastUi.classList.toggle("hidden", !isAdmin);
+                D.tabAdmin.classList.toggle("hidden", !isAdmin);
+                D.adminBroadcastUi.classList.toggle("hidden", true); // 一斉送信UIは非表示に固定
                 if (!isAdmin) {
                     if (currentTab === "admin") switchTab("rooms");
-                    if (currentRoomId === "admin_all") selectRoom("global", "グローバルチャット");
                 }
                 updateSidebar(); updateTypingIndicatorUI(); if (prevAdmin !== isAdmin) renderMessages();
             });
@@ -825,7 +843,7 @@
                     snapshot.docChanges().forEach(change => {
                         if (change.type === "added") {
                             const msg = change.doc.data();
-                            if (msg.uid !== currentUser?.uid && !msg.isDeleted && (document.hidden || (msg.roomId !== currentRoomId && currentRoomId !== "admin_all"))) {
+                            if (msg.uid !== currentUser?.uid && !msg.isDeleted && (document.hidden || (msg.roomId !== currentRoomId))) {
                                 showToast(`${msg.displayName || "ユーザー"}: ${msg.text || "メディアを受信"}`, "info");
                             }
                         }
@@ -833,7 +851,7 @@
                 }
                 initialMessagesLoaded = true;
 
-                if (currentUser && currentRoomId !== "admin_all" && !document.hidden) {
+                if (currentUser && !isMonitorMode && !document.hidden) {
                     const unread = allMessages.filter(m => m.roomId === currentRoomId && m.uid !== currentUser.uid && !m.threadParentId && !markedRead.has(m.id) && (!m.readBy || !m.readBy.includes(currentUser.uid)));
                     for (let i = 0; i < unread.length; i += 400) {
                         const chunk = unread.slice(i, i + 400); const batch = writeBatch(db);
@@ -879,15 +897,8 @@
                             <div class="min-w-0"><div class="font-extrabold text-sm truncate">グローバルチャット</div><div class="text-xs text-slate-500 truncate mt-0.5">全員が参加</div></div></div>
                             ${globalUnread > 0 ? `<span class="px-2.5 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full">${globalUnread}</span>` : ""}
                          </button>`;
-                
-                if (isAdmin) {
-                    html += `<button onclick="selectRoom('admin_all', '全ルーム監視', 'admin')" class="mt-1 w-full flex items-center gap-3 p-3 rounded-2xl transition-all text-left ${currentRoomId === "admin_all" ? "bg-indigo-50 border border-indigo-200" : normalRoomCls}">
-                                <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">🛡️</div>
-                                <div class="min-w-0"><div class="font-extrabold text-sm text-indigo-700">全ルーム監視</div><div class="text-[11px] text-indigo-500">全履歴</div></div>
-                             </button>`;
-                }
 
-                const myGroups = allRooms.filter(r => (Array.isArray(r.members) && r.members.includes(currentUser.uid)) || isAdmin).filter(r => !searchQuerySidebar || (r.name||"").toLowerCase().includes(searchQuerySidebar));
+                const myGroups = allRooms.filter(r => (Array.isArray(r.members) && r.members.includes(currentUser.uid))).filter(r => !searchQuerySidebar || (r.name||"").toLowerCase().includes(searchQuerySidebar));
                 if (myGroups.length > 0) {
                     html += `<div class="mx-2 mt-4 mb-2 flex items-center gap-2 text-xs font-extrabold text-slate-500 pb-1"><span>グループ</span></div>`;
                     myGroups.forEach(g => {
@@ -929,6 +940,13 @@
                 const myFriends = Array.isArray(me.friends) ? me.friends : [];
                 const myReqs = Array.isArray(me.friendRequests) ? me.friendRequests : [];
 
+                // SOSボタンを追加
+                html += `<div class="mb-3 px-2">
+                            <button onclick="openSOS()" class="w-full py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 border border-red-200 dark:border-red-900/50 shadow-sm">
+                                <span class="text-lg leading-none">🚨</span> 先生に相談する (SOS)
+                            </button>
+                         </div>`;
+
                 if (searchQuerySidebar) {
                     const fUsers = allUsers.filter(u => u.uid !== currentUser.uid && (u.displayName||"").toLowerCase().includes(searchQuerySidebar));
                     fUsers.forEach(u => {
@@ -955,13 +973,22 @@
                     });
                 }
             } else if (currentTab === "admin" && isAdmin) {
-                const delMsgs = allMessages.filter(m => m.isDeleted).reverse();
-                const allGroups = allRooms; // アプリ内の全グループ
+                const allGroups = allRooms;
                 
-                html += `<div class="p-3 space-y-5">
-                            <button onclick="selectRoom('admin_all', '全ルーム監視', 'admin')" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-2xl font-bold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
-                                <span class="text-lg">🛡️</span> 全ルーム監視モード
-                            </button>
+                // DMの抽出
+                const dmIds = new Set();
+                allMessages.forEach(m => { if (m.roomId && m.roomId.includes("_")) dmIds.add(m.roomId); });
+                const allDMs = Array.from(dmIds).map(id => {
+                    const [u1, u2] = id.split("_");
+                    const n1 = allUsers.find(u=>u.uid===u1)?.displayName || "不明";
+                    const n2 = allUsers.find(u=>u.uid===u2)?.displayName || "不明";
+                    return { id, name: `${n1} ⇔ ${n2}` };
+                });
+
+                // 通報・NGワード検知されたメッセージ
+                const reportedMsgs = allMessages.filter(m => !m.isDeleted && (m.isFlagged || (m.reportedBy && m.reportedBy.length > 0))).reverse();
+                
+                html += `<div class="p-3 space-y-6">
                             
                             <!-- ユーザー管理 -->
                             <div>
@@ -972,47 +999,78 @@
                                         <img src="${escapeHtml(u.photoURL||'https://placehold.co/40')}" class="w-7 h-7 rounded-lg shrink-0">
                                         <div class="text-xs font-bold truncate ${u.isBanned ? 'text-red-500 line-through' : ''}">${escapeHtml(u.displayName)}</div>
                                     </div>
-                                    ${u.uid !== currentUser.uid ? `<button onclick="toggleBanUser(${jsq(u.uid)}, ${!!u.isBanned})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-white transition-colors shrink-0 ${u.isBanned?"bg-emerald-500 hover:bg-emerald-600":"bg-red-500 hover:bg-red-600"}">${u.isBanned?"BAN解除":"BANする"}</button>` : `<span class="text-[10px] font-bold text-slate-400 bg-slate-100 dark:bg-discord-input px-2 py-1 rounded">自分</span>`}
+                                    ${u.uid !== currentUser.uid ? `<div class="flex gap-1 shrink-0">
+                                        <button onclick="toggleMuteUser(${jsq(u.uid)}, ${!!u.isMuted})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-white transition-colors ${u.isMuted?"bg-slate-500 hover:bg-slate-600":"bg-amber-500 hover:bg-amber-600"}">${u.isMuted?"ミュート解除":"ミュート"}</button>
+                                        <button onclick="toggleBanUser(${jsq(u.uid)}, ${!!u.isBanned})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-white transition-colors ${u.isBanned?"bg-emerald-500 hover:bg-emerald-600":"bg-red-500 hover:bg-red-600"}">${u.isBanned?"BAN解除":"BAN"}</button>
+                                    </div>` : `<span class="text-[10px] font-bold text-slate-400 bg-slate-100 dark:bg-discord-input px-2 py-1 rounded">自分</span>`}
                                 </div>`).join("")}
                                 </div>
                             </div>
                             
-                            <!-- 全グループ管理 -->
+                            <!-- アラート・通報メッセージ -->
                             <div>
-                                <div class="text-xs font-extrabold text-slate-500 mb-2.5 flex items-center gap-1.5"><span class="text-base">👥</span> 全グループ管理 (${allGroups.length})</div>
-                                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                ${allGroups.map(g => `<div class="flex items-center justify-between p-2.5 bg-white dark:bg-discord-darkest rounded-xl border border-slate-200 dark:border-discord-darkest shadow-sm">
-                                    <div class="flex flex-col min-w-0">
-                                        <div class="text-xs font-bold truncate">${escapeHtml(g.name)}</div>
-                                        <div class="text-[10px] text-slate-500">${g.members?.length||0}名参加</div>
+                                <div class="text-xs font-extrabold text-red-500 mb-2.5 flex items-center gap-1.5"><span class="text-base">🚨</span> 要注意・通報メッセージ (${reportedMsgs.length})</div>
+                                <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                ${reportedMsgs.length > 0 ? reportedMsgs.map(m => `<div class="p-2.5 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-xl text-xs">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <div class="font-bold text-red-700 dark:text-red-400">${escapeHtml(m.displayName)}</div>
+                                        <div class="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded">${m.isFlagged ? "NGワード" : "通報"}</div>
                                     </div>
-                                    <button onclick="forceDeleteGroup(${jsq(g.id)}, ${jsq(g.name)})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors shrink-0 border border-red-100">強制削除</button>
+                                    <div class="truncate text-slate-700 dark:text-slate-200 mb-2">${escapeHtml(m.text||"メディア")}</div>
+                                    <div class="flex gap-1">
+                                        <button onclick="selectRoom(${jsq(m.roomId)}, '監視モード', 'room', true)" class="flex-1 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-lg transition-colors">現場へ</button>
+                                        <button onclick="hardDeleteMsg(${jsq(m.id)})" class="flex-1 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors">削除</button>
+                                    </div>
+                                </div>`).join("") : `<div class="text-center text-xs text-slate-400 py-4">アラートなし</div>`}
+                                </div>
+                            </div>
+
+                            <!-- グループ監視 -->
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-500 mb-2.5 flex items-center gap-1.5"><span class="text-base">👥</span> グループ監視 (${allGroups.length})</div>
+                                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                ${allGroups.map(g => `<div class="flex items-center justify-between p-2 bg-white dark:bg-discord-darkest rounded-xl border border-slate-200 dark:border-discord-darkest shadow-sm">
+                                    <div class="flex flex-col min-w-0 pr-2">
+                                        <div class="text-xs font-bold truncate">${escapeHtml(g.name)}</div>
+                                        <div class="text-[10px] text-slate-500">${g.members?.length||0}名</div>
+                                    </div>
+                                    <div class="flex gap-1 shrink-0">
+                                        <button onclick="exportCSV(${jsq(g.id)}, ${jsq(g.name)})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">CSV</button>
+                                        <button onclick="selectRoom(${jsq(g.id)}, ${jsq(g.name)}, 'group', true)" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-white bg-indigo-500 hover:bg-indigo-600 transition-colors">監視</button>
+                                    </div>
+                                </div>`).join("")}
+                                </div>
+                            </div>
+                            
+                            <!-- DM監視 -->
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-500 mb-2.5 flex items-center gap-1.5"><span class="text-base">💬</span> DM監視 (${allDMs.length})</div>
+                                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                ${allDMs.map(dm => `<div class="flex items-center justify-between p-2 bg-white dark:bg-discord-darkest rounded-xl border border-slate-200 dark:border-discord-darkest shadow-sm">
+                                    <div class="text-xs font-bold truncate pr-2">${escapeHtml(dm.name)}</div>
+                                    <div class="flex gap-1 shrink-0">
+                                        <button onclick="exportCSV(${jsq(dm.id)}, ${jsq(dm.name)})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">CSV</button>
+                                        <button onclick="selectRoom(${jsq(dm.id)}, ${jsq(dm.name)}, 'dm', true)" class="px-2 py-1.5 rounded-lg text-[10px] font-bold text-white bg-indigo-500 hover:bg-indigo-600 transition-colors">監視</button>
+                                    </div>
                                 </div>`).join("")}
                                 </div>
                             </div>
 
-                            <!-- 取り消し履歴 -->
-                            <div>
-                                <div class="text-xs font-extrabold text-slate-500 mb-2.5 flex items-center gap-1.5"><span class="text-base">🗑️</span> 送信取り消しログ (${delMsgs.length})</div>
-                                <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
-                                ${delMsgs.length > 0 ? delMsgs.map(m => `<div class="p-2.5 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs">
-                                    <div class="font-bold text-amber-700 dark:text-amber-500 mb-1">${escapeHtml(m.displayName)}</div>
-                                    <div class="truncate text-slate-600 dark:text-slate-300 mb-2 opacity-75">${escapeHtml(m.text||"メディア")}</div>
-                                    <button onclick="hardDeleteMsg(${jsq(m.id)})" class="w-full py-1.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition-colors">完全削除</button>
-                                </div>`).join("") : `<div class="text-center text-xs text-slate-400 py-4">履歴なし</div>`}
-                                </div>
-                            </div>
                         </div>`;
             }
             D.sidebarContent.innerHTML = html;
         }
 
-        window.selectRoom = function(roomId, title, type = "room") {
-            currentRoomId = roomId; forceScrollToBottom = true; D.roomTitle.textContent = title; D.btnRoomSettings.classList.add("hidden");
+        window.selectRoom = function(roomId, title, type = "room", asMonitor = false) {
+            currentRoomId = roomId; isMonitorMode = asMonitor; forceScrollToBottom = true; D.roomTitle.textContent = title; D.btnRoomSettings.classList.add("hidden");
             if (roomId === "global") { D.roomIcon.textContent = "#"; D.roomSubtitle.textContent = "全員"; }
-            else if (roomId === "admin_all") { D.roomIcon.textContent = "🛡️"; D.roomSubtitle.textContent = "監視"; }
-            else if (type === "group") { D.roomIcon.textContent = "👥"; D.roomSubtitle.textContent = "グループ"; D.btnRoomSettings.classList.remove("hidden"); }
-            else { D.roomIcon.textContent = "💬"; D.roomSubtitle.textContent = "DM"; }
+            else if (type === "group") { D.roomIcon.textContent = "👥"; D.roomSubtitle.textContent = isMonitorMode ? "監視中" : "グループ"; if(!isMonitorMode) D.btnRoomSettings.classList.remove("hidden"); }
+            else { D.roomIcon.textContent = "💬"; D.roomSubtitle.textContent = isMonitorMode ? "監視中" : "DM"; }
+            
+            // 監視モードのUI切り替え
+            D.chatFormContainer.classList.toggle("hidden", isMonitorMode);
+            D.monitorBanner.classList.toggle("hidden", !isMonitorMode);
+
             closeSidebarMobile(); updateSidebar(); renderPinnedMessages(); renderMessages(); updateTypingIndicatorUI();
         };
 
@@ -1024,13 +1082,44 @@
             try { await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { isBanned: !isBanned }); showToast("完了", "success"); } catch(e){}
         };
 
+        window.toggleMuteUser = async function(uid, isMuted) {
+            if (!isAdmin || !await showConfirmModal(isMuted?"ミュート解除":"ミュート", "このユーザーの発言権を切り替えますか？", isMuted?"解除":"ミュート", isMuted?"bg-emerald-600":"bg-amber-600")) return;
+            try { await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { isMuted: !isMuted }); showToast("完了", "success"); } catch(e){}
+        };
+
+        window.exportCSV = function(roomId, title) {
+            const msgs = allMessages.filter(m => m.roomId === roomId && !m.isDeleted);
+            let csv = "日時,送信者,メッセージ,添付\n";
+            msgs.forEach(m => {
+                const date = m.createdAt ? (m.createdAt.toDate ? m.createdAt.toDate().toLocaleString("ja-JP") : new Date(m.createdAt).toLocaleString("ja-JP")) : "";
+                const sender = `"${(m.displayName||"").replace(/"/g, '""')}"`;
+                const text = `"${(m.text||"").replace(/"/g, '""')}"`;
+                const attach = `"${m.imageUrl ? "画像" : m.fileUrl ? "ファイル" : m.audioUrl ? "音声" : m.poll ? "アンケート" : ""}"`;
+                csv += `${date},${sender},${text},${attach}\n`;
+            });
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = `${title}_ログ.csv`; a.click();
+        };
+
+        window.openSOS = function() {
+            const adminUser = allUsers.find(u => u.email === "tm.vivace.727@gmail.com" || u.email === "ka27173@sit-kashiwa.com");
+            if (adminUser) {
+                switchTab("rooms");
+                selectRoom(getDmRoomId(currentUser.uid, adminUser.uid), "🚨 SOS相談室 (" + adminUser.displayName + ")", "dm");
+                showToast("管理者に繋がりました。相談内容を送信してください。", "info");
+            } else {
+                showToast("現在相談できる管理者がいません", "error");
+            }
+        };
+
         window.forceDeleteGroup = async function(rid, name) { 
             if (isAdmin && await showConfirmModal("グループ強制削除", `グループ「${name}」を完全に削除しますか？\n（復元できません）`, "強制削除")) 
                 try { await deleteDoc(doc(db, `${FIRESTORE_PATH}/rooms`, rid)); showToast("グループを削除しました", "success"); if (currentRoomId === rid) selectRoom("global", "グローバルチャット"); } catch(e){} 
         };
 
         function renderPinnedMessages() {
-            const pinned = allMessages.filter(m => m.isPinned && !m.isDeleted && !m.threadParentId && (currentRoomId === "admin_all" || m.roomId === currentRoomId));
+            const pinned = allMessages.filter(m => m.isPinned && !m.isDeleted && !m.threadParentId && (m.roomId === currentRoomId));
             if (pinned.length === 0) return D.pinnedArea.classList.add("hidden");
             const last = pinned[pinned.length - 1];
             D.pinnedArea.classList.remove("hidden");
@@ -1041,7 +1130,7 @@
         function renderMessages() {
             if (!currentUser) return;
             const isNearBottom = D.chatMessages.scrollHeight - D.chatMessages.scrollTop - D.chatMessages.clientHeight < 140;
-            const msgs = allMessages.filter(m => !m.threadParentId && (currentRoomId === "admin_all" || m.roomId === currentRoomId || m.isSystem));
+            const msgs = allMessages.filter(m => !m.threadParentId && (m.roomId === currentRoomId || m.isSystem));
             const filtered = searchQueryChat ? msgs.filter(m => (m.text||"").toLowerCase().includes(searchQueryChat) || (m.displayName||"").toLowerCase().includes(searchQueryChat)) : msgs;
 
             let html = ""; let lastDate = "";
@@ -1084,17 +1173,17 @@
                 }
 
                 if (m.isDeleted) {
-                    if (isAdmin) {
-                        html += `<div class="flex flex-col ${isMine && currentRoomId !== "admin_all" ? "items-end" : "items-start"} my-2">
+                    if (isAdmin || isMonitorMode) {
+                        html += `<div class="flex flex-col ${isMine && !isMonitorMode ? "items-end" : "items-start"} my-2">
                                     <div class="text-[11px] text-slate-400 px-1">${escapeHtml(m.displayName)}</div>
                                     <div class="px-4 py-3 bg-red-50/80 dark:bg-red-950/30 rounded-xl text-xs border border-red-200 dark:border-red-900/50 min-w-[200px]">
                                         <div class="font-bold text-red-600 dark:text-red-400 mb-1.5 flex items-center gap-1"><span>🚫</span> 送信取り消し</div>
                                         <div class="opacity-60 line-through mb-3 break-words text-slate-700 dark:text-slate-300">${formatMessageText(m.text||"")}${media}</div>
-                                        <button onclick="hardDeleteMsg(${jsq(m.id)})" class="w-full px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-sm transition-colors font-bold">🗑️ 完全削除</button>
+                                        ${isAdmin && !isMonitorMode ? `<button onclick="hardDeleteMsg(${jsq(m.id)})" class="w-full px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-sm transition-colors font-bold">🗑️ 完全削除</button>` : ""}
                                     </div>
                                  </div>`;
                     } else {
-                        html += `<div class="flex flex-col ${isMine && currentRoomId !== "admin_all" ? "items-end" : "items-start"} my-2"><div class="text-[11px] text-slate-400 px-1">${escapeHtml(m.displayName)}</div><div class="px-4 py-2 bg-slate-200/50 rounded-xl text-xs italic text-slate-500 border border-slate-300">🚫 メッセージの送信を取り消しました</div></div>`;
+                        html += `<div class="flex flex-col ${isMine ? "items-end" : "items-start"} my-2"><div class="text-[11px] text-slate-400 px-1">${escapeHtml(m.displayName)}</div><div class="px-4 py-2 bg-slate-200/50 rounded-xl text-xs italic text-slate-500 border border-slate-300">🚫 メッセージの送信を取り消しました</div></div>`;
                     }
                     return;
                 }
@@ -1106,23 +1195,28 @@
                 const readCnt = (m.readBy||[]).filter(id=>id!==m.uid).length;
                 const readBadge = isMine && readCnt > 0 ? `<span class="text-blue-500 font-bold">既読${currentRoomId.includes("_")?"":" "+readCnt}</span>` : "";
 
-                const menu = `<div class="hidden group-hover:flex items-center gap-1 mt-1 bg-white dark:bg-discord-darkest border border-slate-200 dark:border-slate-700/50 shadow-sm rounded-xl p-1 z-10">
+                // 通報ボタン（🚩）を追加し、監視モード時はメニューを出さない
+                const menu = isMonitorMode ? "" : `<div class="hidden group-hover:flex items-center gap-1 mt-1 bg-white dark:bg-discord-darkest border border-slate-200 dark:border-slate-700/50 shadow-sm rounded-xl p-1 z-10">
                                 <button onclick="addReaction(${jsq(m.id)},'👍')" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg transition-colors" title="いいね">👍</button>
                                 <button onclick="setReply(${jsq(m.id)},${jsq(m.displayName)},${jsq(m.text||"添付")})" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg text-slate-500 transition-colors" title="返信">↩️</button>
                                 <button onclick="openThread(${jsq(m.id)})" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg text-slate-500 transition-colors" title="スレッド">💬</button>
                                 <button onclick="togglePin(${jsq(m.id)},${!!m.isPinned})" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg text-slate-500 transition-colors" title="ピン留め">📌</button>
+                                ${!isMine && !isAdmin ? `<button onclick="reportMsg(${jsq(m.id)})" class="px-2 py-1 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500 transition-colors" title="通報する">🚩</button>` : ""}
                                 ${(isMine||isAdmin)?`<button onclick="deleteMsg(${jsq(m.id)})" class="px-2 py-1 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500 transition-colors" title="送信取り消し">🚫</button>`:""}
                               </div>`;
 
-                if (isMine && currentRoomId !== "admin_all") {
+                // 警告フラグの表示（管理者のみ）
+                const flagBadge = (isAdmin && (m.isFlagged || (m.reportedBy && m.reportedBy.length > 0))) ? `<span class="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded ml-2">${m.isFlagged ? "NG検知" : "通報"}</span>` : "";
+
+                if (isMine && !isMonitorMode) {
                     html += `<div class="group flex items-end justify-end mb-3 animate-msg"><div class="flex flex-col items-end max-w-[85%] sm:max-w-[70%]">
                                 <div class="bg-blue-600 text-white rounded-[1.2rem] rounded-br-sm px-4 py-3 shadow-md font-medium break-words">${reply}${m.text?`<div>${formatMessageText(m.text)}</div>`:""}${media}</div>
                                 ${menu}<div class="flex flex-wrap gap-1 mt-1 justify-end">${reacts}</div>
-                                <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400">${m.isEdited?"(編集済)":""} ${readBadge} <span>${time}</span></div>${threadBtn}
+                                <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400">${m.isEdited?"(編集済)":""} ${readBadge} <span>${time}</span>${flagBadge}</div>${threadBtn}
                              </div></div>`;
                 } else {
                     html += `<div class="group flex items-start gap-2 mb-3 animate-msg"><img src="${escapeHtml(m.photoURL||"https://placehold.co/80")}" class="w-10 h-10 rounded-xl mt-0.5 shadow-sm"><div class="flex flex-col items-start max-w-[85%] sm:max-w-[70%]">
-                                <div class="text-xs font-bold mb-1 px-1">${escapeHtml(m.displayName)}</div>
+                                <div class="text-xs font-bold mb-1 px-1">${escapeHtml(m.displayName)}${flagBadge}</div>
                                 <div class="bg-white border border-slate-200 text-slate-800 rounded-[1.2rem] rounded-tl-sm px-4 py-3 shadow-sm font-medium break-words">${reply}${m.text?`<div>${formatMessageText(m.text)}</div>`:""}${media}</div>
                                 ${menu}<div class="flex flex-wrap gap-1 mt-1">${reacts}</div>
                                 <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400"><span>${time}</span></div>${threadBtn}
@@ -1136,7 +1230,7 @@
         }
 
         function updateTypingIndicatorUI() {
-            if (!currentUser || currentRoomId === "admin_all") return D.typingIndicator.classList.add("hidden");
+            if (!currentUser || isMonitorMode) return D.typingIndicator.classList.add("hidden");
             const typing = allUsers.filter(u => u.uid !== currentUser.uid && u.typingIn === currentRoomId && Date.now() - (u.typingUpdatedAt||0) < 6000);
             D.typingIndicator.classList.toggle("hidden", typing.length === 0);
             if (typing.length > 0) D.typingIndicator.textContent = `${typing.map(u=>u.displayName).join(", ")} が入力中...`;
@@ -1183,6 +1277,15 @@
             e.preventDefault(); if (!currentUser) return;
             const text = D.msgInput.value.trim(); if (!text && !pendingFile) return;
             const me = allUsers.find(u => u.uid === currentUser.uid) || {};
+            if (me.isMuted) return showToast("現在発言が制限されています", "error");
+            
+            // NGワードチェック
+            const hasNG = NG_WORDS.some(w => text.includes(w));
+            if (hasNG) {
+                const ok = await showConfirmModal("警告", "不適切な言葉が含まれている可能性があります。本当に送信しますか？", "送信する");
+                if (!ok) return;
+            }
+
             const isSys = isAdmin && D.broadcastCheckbox.checked; D.btnSend.disabled = true;
             let imageUrl = "", fileUrl = "", fileName = "", audioUrl = "";
 
@@ -1205,7 +1308,7 @@
                         }
                     }
                 }
-                await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: currentRoomId === "admin_all" ? "global" : currentRoomId, text, uid: currentUser.uid, displayName: me.displayName || "ユーザー", photoURL: me.photoURL || "", createdAt: serverTimestamp(), isSystem: isSys, imageUrl, audioUrl, fileUrl, fileName, replyTo: replyingTo, readBy: [] });
+                await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: currentRoomId, text, uid: currentUser.uid, displayName: me.displayName || "ユーザー", photoURL: me.photoURL || "", createdAt: serverTimestamp(), isSystem: isSys, imageUrl, audioUrl, fileUrl, fileName, replyTo: replyingTo, readBy: [], isFlagged: hasNG, reportedBy: [] });
                 forceScrollToBottom = true; D.msgInput.value = ""; D.msgInput.style.height = "auto";
                 if (isSys) D.broadcastCheckbox.checked = false; D.cancelReplyBtn.click(); D.cancelImageBtn.click();
                 updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: "" }).catch(()=>{});
@@ -1218,6 +1321,7 @@
         window.togglePin = async function(id, isPinned) { try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { isPinned: !isPinned }); }catch(e){} };
         window.deleteMsg = async function(id) { if(await showConfirmModal("取り消し", "実行しますか？", "取り消す")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { isDeleted: true }); }catch(e){} };
         window.hardDeleteMsg = async function(id) { if(isAdmin && await showConfirmModal("完全削除", "実行しますか？", "完全削除")) try{ await deleteDoc(doc(db, `${FIRESTORE_PATH}/messages`, id)); }catch(e){} };
+        window.reportMsg = async function(id) { if(await showConfirmModal("通報", "このメッセージを管理者に通報しますか？\n（誰が通報したかは相手には分かりません）", "通報する")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { reportedBy: arrayUnion(currentUser.uid) }); showToast("通報しました", "success"); }catch(e){} };
 
         D.btnChatSearch.addEventListener("click", () => { D.chatSearchBar.classList.toggle("hidden"); if(!D.chatSearchBar.classList.contains("hidden")) D.chatSearchInput.focus(); else { searchQueryChat = ""; renderMessages(); } });
         D.btnCloseChatSearch.addEventListener("click", () => { D.chatSearchBar.classList.add("hidden"); searchQueryChat = ""; D.chatSearchInput.value = ""; renderMessages(); });
