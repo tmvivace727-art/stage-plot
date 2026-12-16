@@ -630,9 +630,14 @@
             return es.replace(/\n/g, "<br>");
         }
 
-        // メッセージの表示名を最新のユーザー情報（または管理者マスク）で上書きする
-        function getMaskedMsg(m) {
+        // メッセージの表示名を最新のユーザー情報で取得（SOS相談や管理者機能使用時のみ「管理者」表示にする）
+        function getMaskedMsg(m, targetRoomId = null) {
             if (!m) return m;
+            const rId = targetRoomId || m.roomId || currentRoomId;
+            const isSosOrSys = (rId && rId.startsWith("sos_")) || m.isSystem;
+            if (isSosOrSys && !isAdmin && m.uid !== currentUser?.uid) {
+                return { ...m, displayName: "管理者", photoURL: "https://placehold.co/100x100/dc2626/ffffff?text=Admin" };
+            }
             const u = allUsers.find(x => x.uid === m.uid);
             return u ? { ...m, displayName: u.displayName, photoURL: u.photoURL } : m;
         }
@@ -811,13 +816,8 @@
 
                 isAdmin = currentUser?.emailVerified === true && (currentUser.email === "tm.vivace.727@gmail.com" || currentUser.email === "ka27173@sit-kashiwa.com");
 
-                // ★ 一般ユーザーの画面では、管理者の名前とアイコンを「管理者」に強制上書き（完全匿名化）
-                allUsers = rawUsers.map(u => {
-                    if (!isAdmin && (u.email === "tm.vivace.727@gmail.com" || u.email === "ka27173@sit-kashiwa.com")) {
-                        return { ...u, displayName: "管理者", photoURL: "https://placehold.co/100x100/ef4444/ffffff?text=Admin" };
-                    }
-                    return u;
-                });
+                // 通常のDMやグループでは普通のユーザーとして表示するため、全員のプロフィールをそのまま保持する
+                allUsers = rawUsers;
 
                 const me = allUsers.find(u => u.uid === currentUser?.uid);
 
@@ -841,7 +841,8 @@
 
                 D.myAdminCrown.classList.toggle("hidden", !isAdmin);
                 D.tabAdmin.classList.toggle("hidden", !isAdmin);
-                D.adminBroadcastUi.classList.toggle("hidden", true); // 一斉送信UIは非表示に固定
+                D.adminBroadcastUi.classList.toggle("hidden", !isAdmin);
+                D.adminBroadcastUi.classList.toggle("flex", isAdmin);
                 if (!isAdmin) {
                     if (currentTab === "admin") switchTab("rooms");
                 }
@@ -1240,10 +1241,6 @@
                 
                 let msgDisplayName = m.displayName;
                 let msgPhotoURL = m.photoURL || "https://placehold.co/80";
-                if (currentRoomId.startsWith("sos_") && !isAdmin && !isMine) {
-                    msgDisplayName = "管理者";
-                    msgPhotoURL = "https://placehold.co/100x100/dc2626/ffffff?text=Admin";
-                }
 
                 const reply = m.replyTo ? `<div class="mb-2 p-2 bg-black/10 border-l-4 border-current text-xs truncate font-bold">返信: ${escapeHtml(m.replyTo.text)}</div>` : "";
                 let reacts = ""; if (m.reactions) Object.entries(m.reactions).forEach(([e,uids])=>{ if(uids?.length>0) reacts += `<button onclick="addReaction(${jsq(m.id)},'${e}')" class="px-2 py-0.5 bg-white border border-slate-200 rounded-xl text-xs font-bold shadow-sm">${e} ${uids.length}</button>`; });
@@ -1290,7 +1287,10 @@
             if (!currentUser || isMonitorMode) return D.typingIndicator.classList.add("hidden");
             const typing = allUsers.filter(u => u.uid !== currentUser.uid && u.typingIn === currentRoomId && Date.now() - (u.typingUpdatedAt||0) < 6000);
             D.typingIndicator.classList.toggle("hidden", typing.length === 0);
-            if (typing.length > 0) D.typingIndicator.textContent = `${typing.map(u=>u.displayName).join(", ")} が入力中...`;
+            if (typing.length > 0) {
+                const names = typing.map(u => (currentRoomId.startsWith("sos_") && !isAdmin) ? "管理者" : u.displayName);
+                D.typingIndicator.textContent = `${names.join(", ")} が入力中...`;
+            }
         }
         setInterval(() => { if (currentUser) updateTypingIndicatorUI(); }, 2000);
 
@@ -1368,7 +1368,7 @@
                 
                 let finalDisplayName = me.displayName || "ユーザー";
                 let finalPhotoURL = me.photoURL || "";
-                if (currentRoomId.startsWith("sos_") && isAdmin) {
+                if ((currentRoomId.startsWith("sos_") || isSys) && isAdmin) {
                     finalDisplayName = "管理者";
                     finalPhotoURL = "https://placehold.co/100x100/dc2626/ffffff?text=Admin";
                 }
@@ -1463,7 +1463,15 @@
         }
         D.threadForm.addEventListener("submit", async (e) => {
             e.preventDefault(); if(!currentUser||!activeThreadParentId||!D.threadInput.value.trim()) return;
-            try { await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: allMessages.find(m=>m.id===activeThreadParentId)?.roomId||currentRoomId, threadParentId: activeThreadParentId, text: D.threadInput.value.trim(), uid: currentUser.uid, displayName: allUsers.find(u=>u.uid===currentUser.uid)?.displayName||"ユーザー", photoURL: allUsers.find(u=>u.uid===currentUser.uid)?.photoURL||"", createdAt: serverTimestamp(), readBy:[] }); D.threadInput.value = ""; }catch(e){}
+            const targetRoomId = allMessages.find(m=>m.id===activeThreadParentId)?.roomId || currentRoomId;
+            const me = allUsers.find(u=>u.uid===currentUser.uid) || {};
+            let finalDisplayName = me.displayName || "ユーザー";
+            let finalPhotoURL = me.photoURL || "";
+            if (targetRoomId.startsWith("sos_") && isAdmin) {
+                finalDisplayName = "管理者";
+                finalPhotoURL = "https://placehold.co/100x100/dc2626/ffffff?text=Admin";
+            }
+            try { await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: targetRoomId, threadParentId: activeThreadParentId, text: D.threadInput.value.trim(), uid: currentUser.uid, displayName: finalDisplayName, photoURL: finalPhotoURL, createdAt: serverTimestamp(), readBy:[] }); D.threadInput.value = ""; }catch(e){}
         });
 
         window.addEventListener("pagehide", () => { if(currentUser) updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false, typingIn: "" }).catch(()=>{}); });
