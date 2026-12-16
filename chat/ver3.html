@@ -1879,6 +1879,11 @@
         }
         setInterval(() => { if (currentUser) updateTypingIndicatorUI(); }, 2000);
 
+        // IME入力中の判定を確実にする
+        let isComposing = false;
+        D.msgInput.addEventListener("compositionstart", () => { isComposing = true; });
+        D.msgInput.addEventListener("compositionend", () => { isComposing = false; });
+
         function updateSendButtonState() { D.btnSend.disabled = !(D.msgInput.value.trim().length > 0 || pendingFile); }
         D.msgInput.addEventListener("input", () => {
             D.msgInput.style.height = "auto";
@@ -1897,9 +1902,10 @@
             }
         });
         D.msgInput.addEventListener("keydown", (e) => {
-            if (!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768) && e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            if (!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768) && e.key === "Enter" && !e.shiftKey) {
+                if (isComposing || e.isComposing) return;
                 e.preventDefault();
-                if (!D.btnSend.disabled) D.chatForm.dispatchEvent(new Event("submit"));
+                if (!D.btnSend.disabled) D.btnSend.click(); // 送信ボタンのクリックを直接トリガーして確実に送る
             }
         });
 
@@ -1995,14 +2001,18 @@
             const me = allUsers.find(u => u.uid === currentUser.uid) || {};
             if (me.isMuted) return showToast("現在発言が制限されています", "error");
             
+            D.btnSend.disabled = true; // 送信開始時にすぐボタンを無効化（連打防止）
+            
             const hasNG = containsNgWord(text);
             if (hasNG) {
                 const ok = await showConfirmModal("警告", "不適切な言葉が含まれている可能性があります。本当に送信しますか？", "送信する");
-                if (!ok) return;
+                if (!ok) {
+                    updateSendButtonState(); // キャンセル時はボタンの状態を復元
+                    return;
+                }
             }
 
             const isSys = isAdmin && D.broadcastCheckbox.checked;
-            D.btnSend.disabled = true;
             let imageUrl = "", fileUrl = "", fileName = "", audioUrl = "";
 
             try {
@@ -2268,6 +2278,10 @@
             if (!currentUser || !activeThreadParentId || !D.threadInput.value.trim() || isMonitorMode) return;
             const me = allUsers.find(u => u.uid === currentUser.uid) || {};
             if (me.isMuted) return showToast("現在発言が制限されています", "error");
+            
+            const threadBtn = D.threadForm.querySelector('button[type="submit"]');
+            if (threadBtn) threadBtn.disabled = true; // 連打防止
+
             let finalDisplayName = me.displayName || "ユーザー";
             let finalPhotoURL = sanitizeUrl(me.photoURL) || "";
             if (currentRoomId.startsWith("sos_") && isAdmin) {
@@ -2286,7 +2300,12 @@
                     readBy: []
                 });
                 D.threadInput.value = "";
-            } catch (err) { console.error(err); showToast("返信の送信に失敗しました", "error"); }
+            } catch (err) { 
+                console.error(err); 
+                showToast("返信の送信に失敗しました", "error"); 
+            } finally {
+                if (threadBtn) threadBtn.disabled = false;
+            }
         });
 
         window.addEventListener("pagehide", () => { if (currentUser) updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false, typingIn: "" }).catch(() => {}); });
