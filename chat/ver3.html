@@ -64,13 +64,15 @@
         input, textarea, select { font-size: 16px !important; }
         @media (min-width: 768px) { input, textarea, select { font-size: 14px !important; } }
 
-        /* 画面見切れ・下部余白の完全最適化 */
+        /* 画面見切れ・下部余白の完全最適化（スマホのバグ修正） */
         html, body {
-            width: 100%; height: 100%;
+            width: 100%; height: 100%; height: 100dvh; /* 100dvhに変更してアドレスバーに対応 */
             overflow: hidden; overscroll-behavior: none;
-            height: -webkit-fill-available;
+            -webkit-text-size-adjust: 100%; /* テキストの自動拡大を防止 */
         }
-        .safe-bottom-area { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+        .safe-bottom-area { 
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); 
+        }
         
         /* ガラス風エフェクト */
         .glass-header {
@@ -334,10 +336,10 @@
         <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
             <h3 class="text-xl font-extrabold mb-4 dark:text-white tracking-tight">利用規約・プライバシーポリシー</h3>
             <div class="text-xs text-slate-600 dark:text-slate-300 space-y-3 max-h-64 overflow-y-auto pr-2 leading-relaxed">
-                <p><strong>1. 本サービスの目的</strong><br>本チャットシステムは、学校内における生徒および教職員の円滑な連絡・情報共有を目的としています。</p>
-                <p><strong>2. 管理者による閲覧・監査規定（重要）</strong><br>いじめ防止、トラブル対応、および安全な利用環境の維持のため、<strong>学校が指定する管理者は、必要に応じてすべてのグループチャット・ダイレクトメッセージ（DM）・通報内容の履歴を閲覧・監査・保存する権限を有します。</strong></p>
+                <p><strong>1. 本サービスの目的</strong><br>本チャットシステムは、円滑な連絡・情報共有を目的としています。</p>
+                <p><strong>2. 管理者による閲覧・監査規定（重要）</strong><br>トラブル対応、および安全な利用環境の維持のため、<strong>管理者は、必要に応じてすべてのグループチャット・ダイレクトメッセージ（DM）・通報内容の履歴を閲覧・監査・保存する権限を有します。</strong></p>
                 <p><strong>3. 禁止事項</strong><br>誹謗中傷、暴言、個人情報の無断公開、なりすまし行為は固く禁じられています。違反が確認された場合、発言制限（ミュート）やアカウント利用停止措置を行います。</p>
-                <p><strong>4. 通報のプライバシー保護</strong><br>生徒から寄せられた通報の送信者情報は、管理者以外の一般ユーザーには一切公開されません。</p>
+                <p><strong>4. 通報のプライバシー保護</strong><br>利用者から寄せられた通報の送信者情報は、管理者以外の一般ユーザーには一切公開されません。</p>
             </div>
             <div class="flex justify-end mt-6">
                 <button id="btn-close-terms" type="button" class="w-full py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors">同意して閉じる</button>
@@ -347,9 +349,9 @@
 
     <!-- プロフィール設定モーダル -->
     <div id="modal-profile" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-sm p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight">プロフィール設定</h3>
-            <div class="space-y-4 text-sm">
+        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-sm p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal max-h-[90dvh] flex flex-col">
+            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight shrink-0">プロフィール設定</h3>
+            <div class="space-y-4 text-sm overflow-y-auto pr-2 flex-1">
                 <div>
                     <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-1.5">表示名</label>
                     <input id="edit-profile-name" type="text" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
@@ -371,7 +373,7 @@
                     <input id="edit-profile-bio" type="text" placeholder="例: 作業中..." class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
                 </div>
             </div>
-            <div class="flex justify-end gap-3 mt-7 pt-5 border-t border-slate-200 dark:border-slate-700/50">
+            <div class="flex justify-end gap-3 mt-7 pt-5 border-t border-slate-200 dark:border-slate-700/50 shrink-0">
                 <button id="btn-close-profile" type="button" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
                 <button id="btn-save-profile" type="button" class="px-6 py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition-all active:scale-95">保存する</button>
             </div>
@@ -380,9 +382,9 @@
 
     <!-- グループ作成モーダル -->
     <div id="modal-group" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight">新規グループ作成</h3>
-            <div class="space-y-5 text-sm">
+        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal max-h-[90dvh] flex flex-col">
+            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight shrink-0">新規グループ作成</h3>
+            <div class="space-y-5 text-sm overflow-y-auto pr-2 flex-1">
                 <div>
                     <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">グループ名</label>
                     <input id="new-group-name" type="text" placeholder="例: 文化祭実行委員会" class="w-full px-4 py-3 bg-slate-100 dark:bg-discord-input rounded-2xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow">
@@ -392,7 +394,7 @@
                     <div id="group-member-list" class="max-h-48 overflow-y-auto space-y-1.5 p-1 bg-slate-50/50 dark:bg-discord-darkest/50 rounded-2xl border border-slate-100 dark:border-slate-800/50"></div>
                 </div>
             </div>
-            <div class="flex justify-end gap-3 mt-8">
+            <div class="flex justify-end gap-3 mt-8 shrink-0">
                 <button id="btn-close-group" type="button" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
                 <button id="btn-create-group" type="button" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md transition-all active:scale-95">作成する</button>
             </div>
@@ -430,12 +432,12 @@
 
     <!-- アンケート作成モーダル -->
     <div id="modal-poll" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white flex items-center gap-3 tracking-tight">
+        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal max-h-[90dvh] flex flex-col">
+            <h3 class="text-xl font-extrabold mb-6 dark:text-white flex items-center gap-3 tracking-tight shrink-0">
                 <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-500 dark:bg-indigo-900/40 dark:text-indigo-400 flex items-center justify-center text-lg">📊</span>
                 アンケート作成
             </h3>
-            <div class="space-y-5">
+            <div class="space-y-5 overflow-y-auto pr-2 flex-1">
                 <div>
                     <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">質問内容</label>
                     <input id="poll-question" type="text" placeholder="例: 次回のミーティングはいつが良いですか？" class="w-full px-4 py-3 bg-slate-100 dark:bg-discord-input rounded-2xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-shadow">
@@ -445,7 +447,7 @@
                     <span class="text-lg leading-none">+</span> 選択肢を追加
                 </button>
             </div>
-            <div class="flex justify-end gap-3 mt-8">
+            <div class="flex justify-end gap-3 mt-8 shrink-0">
                 <button id="btn-close-poll" type="button" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
                 <button id="btn-create-poll" type="button" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-xl shadow-md transition-all active:scale-95">送信する</button>
             </div>
@@ -1722,7 +1724,8 @@
                 const readCnt = (m.readBy || []).filter(id => id !== m.uid).length;
                 const readBadge = isMine && readCnt > 0 ? `<span class="text-blue-500 font-bold">既読${currentRoomId.includes("_") ? "" : " " + readCnt}</span>` : "";
 
-                const menu = isMonitorMode ? "" : `<div class="hidden group-hover:flex items-center gap-1 mt-1 bg-white dark:bg-discord-darkest border border-slate-200 dark:border-slate-700/50 shadow-sm rounded-xl p-1 z-10">
+                // スマホバグ修正：メニューを常に表示し、ホバーしなくてもタップできるようにする
+                const menu = isMonitorMode ? "" : `<div class="flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity items-center gap-1 mt-1 bg-white dark:bg-discord-darkest border border-slate-200 dark:border-slate-700/50 shadow-sm rounded-xl p-1 z-10">
                                 <button type="button" data-action="add-reaction" data-id="${escapeHtml(m.id)}" data-emoji="👍" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg transition-colors" title="いいね">👍</button>
                                 <button type="button" data-action="set-reply" data-id="${escapeHtml(m.id)}" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg text-slate-500 transition-colors" title="返信">↩️</button>
                                 <button type="button" data-action="open-thread" data-id="${escapeHtml(m.id)}" class="px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg text-slate-500 transition-colors" title="スレッド">💬</button>
@@ -1735,14 +1738,14 @@
 
                 if (isMine && !isMonitorMode) {
                     html += `<div class="group flex items-end justify-end mb-3 animate-msg"><div class="flex flex-col items-end max-w-[85%] sm:max-w-[70%]">
-                                <div class="bg-blue-600 text-white rounded-[1.2rem] rounded-br-sm px-4 py-3 shadow-md font-medium break-words">${reply}${m.text ? `<div>${formatMessageText(m.text)}</div>` : ""}${media}</div>
+                                <div class="bg-blue-600 text-white rounded-[1.2rem] rounded-br-sm px-4 py-3 shadow-md font-medium break-words select-text">${reply}${m.text ? `<div>${formatMessageText(m.text)}</div>` : ""}${media}</div>
                                 ${menu}<div class="flex flex-wrap gap-1 mt-1 justify-end">${reacts}</div>
                                 <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400">${readBadge} <span>${time}</span>${flagBadge}</div>${threadBtn}
                              </div></div>`;
                 } else {
-                    html += `<div class="group flex items-start gap-2 mb-3 animate-msg"><img src="${escapeHtml(msgPhotoURL)}" class="w-10 h-10 rounded-xl mt-0.5 shadow-sm object-cover"><div class="flex flex-col items-start max-w-[85%] sm:max-w-[70%]">
+                    html += `<div class="group flex items-start gap-2 mb-3 animate-msg"><img src="${escapeHtml(msgPhotoURL)}" class="w-10 h-10 rounded-xl mt-0.5 shadow-sm object-cover shrink-0"><div class="flex flex-col items-start max-w-[85%] sm:max-w-[70%] min-w-0">
                                 <div class="text-xs font-bold mb-1 px-1">${escapeHtml(msgDisplayName)}${flagBadge}</div>
-                                <div class="bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white rounded-[1.2rem] rounded-tl-sm px-4 py-3 shadow-sm font-medium break-words">${reply}${m.text ? `<div>${formatMessageText(m.text)}</div>` : ""}${media}</div>
+                                <div class="bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white rounded-[1.2rem] rounded-tl-sm px-4 py-3 shadow-sm font-medium break-words select-text">${reply}${m.text ? `<div>${formatMessageText(m.text)}</div>` : ""}${media}</div>
                                 ${menu}<div class="flex flex-wrap gap-1 mt-1">${reacts}</div>
                                 <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400"><span>${time}</span></div>${threadBtn}
                              </div></div>`;
