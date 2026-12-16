@@ -1,1219 +1,1036 @@
 <!DOCTYPE html>
-<html lang="ja" class="h-full overflow-x-hidden">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Nexus Chat Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus Chat (学校向け)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['"Inter"', '"Hiragino Kaku Gothic ProN"', '"Noto Sans JP"', 'sans-serif'],
-                    },
                     colors: {
-                        discord: {
-                            bg: '#313338',
-                            darker: '#2b2d31',
-                            darkest: '#1e1f22',
-                            hover: '#35373c',
-                            input: '#383a40',
-                            text: '#dbdee1',
-                            muted: '#949ba4'
-                        }
-                    },
-                    boxShadow: {
-                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                        discord: { dark: '#313338', darker: '#2b2d31', darkest: '#1e1f22', hover: '#3f4147' }
                     }
                 }
             }
-        };
+        }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        /* カスタムスクロールバー */
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
-
-        /* アニメーション */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-        .recording-pulse { animation: pulse-ring 1.5s infinite; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
         
-        @keyframes slide-up-fade {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
+        /* 管理者用の削除メッセージスタイル */
+        .deleted-admin { 
+            background-color: rgba(239, 68, 68, 0.05); 
+            border: 1px dashed rgba(239, 68, 68, 0.4);
         }
-        .animate-msg { animation: slide-up-fade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .dark .deleted-admin {
+            background-color: rgba(239, 68, 68, 0.1); 
+        }
 
-        @keyframes pop-in {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
+        /* モバイル時のサイドバー切り替えアニメーション用 */
+        @media (max-width: 768px) {
+            .mobile-hidden { display: none !important; }
         }
-        .animate-modal { animation: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-        /* iOS Safari 自動ズーム防止 */
-        input, textarea, select { font-size: 16px !important; }
-        @media (min-width: 768px) { input, textarea, select { font-size: 14px !important; } }
-
-        /* 画面見切れ・下部余白の完全最適化 */
-        html, body {
-            width: 100%; height: 100%;
-            overflow: hidden; overscroll-behavior: none;
-            height: -webkit-fill-available;
-        }
-        .safe-bottom-area { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
-        
-        /* ガラス風エフェクト */
-        .glass-header {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-        .dark .glass-header { background: rgba(49, 51, 56, 0.85); }
     </style>
 </head>
-<body class="fixed inset-0 bg-slate-50 dark:bg-discord-darkest text-slate-800 dark:text-discord-text w-full flex flex-col select-none sm:select-auto">
+<body class="bg-slate-50 dark:bg-discord-dark text-slate-800 dark:text-gray-200 h-screen w-screen overflow-hidden flex transition-colors duration-300">
 
     <!-- ログイン画面 -->
-    <div id="login-screen" class="fixed inset-0 overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-discord-darkest dark:to-discord-darker z-50">
-        <div class="min-h-full flex flex-col items-center justify-center p-4">
-            <div class="bg-white/80 dark:bg-discord-darker/90 backdrop-blur-xl p-6 sm:p-10 rounded-[2rem] shadow-glass max-w-sm w-full text-center border border-white/40 dark:border-slate-700/50 animate-modal my-auto">
-                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-2xl sm:rounded-3xl mx-auto flex items-center justify-center text-white text-3xl sm:text-4xl font-bold shadow-lg shadow-blue-500/30 mb-4 sm:mb-6 transform -rotate-6 hover:rotate-0 transition-transform duration-300">💬</div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold mb-1 sm:mb-2 text-slate-800 dark:text-white tracking-tight">Nexus Chat</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-discord-muted mb-5 sm:mb-8 font-medium">シームレスなコミュニケーション</p>
-                
-                <div class="space-y-2.5 sm:space-y-3 mb-5">
-                    <input id="login-email" type="email" placeholder="メールアドレス" class="w-full px-4 py-2.5 sm:py-3 bg-slate-100/80 dark:bg-discord-input rounded-xl sm:rounded-2xl dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all border border-transparent focus:border-blue-300">
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-100 dark:bg-discord-dark flex items-center justify-center overflow-y-auto py-8">
+        <div class="bg-white dark:bg-discord-darker p-8 rounded-3xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-700 m-4">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-white text-3xl font-extrabold mb-4 shadow-lg shadow-blue-500/30">N</div>
+                <h1 class="text-2xl font-extrabold dark:text-white">Nexus Chat</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-semibold mt-1">学校向けコミュニケーション</p>
+            </div>
+
+            <div id="loginError" class="hidden mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl border border-red-200 dark:border-red-800 text-center"></div>
+
+            <!-- メールログインフォーム -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">メールアドレス</label>
+                    <input type="email" id="emailInput" class="w-full bg-slate-50 dark:bg-discord-dark border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white transition-all" placeholder="example@school.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">パスワード <span class="text-[10px] font-normal">(小文字・数字含む6文字以上)</span></label>
                     <div class="relative">
-                        <input id="login-password" type="password" placeholder="パスワード (小文字と数字を含む6文字以上)" class="w-full px-4 py-2.5 sm:py-3 pr-12 bg-slate-100/80 dark:bg-discord-input rounded-xl sm:rounded-2xl dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all border border-transparent focus:border-blue-300">
-                        <button id="btn-toggle-password" type="button" class="absolute inset-y-0 right-1 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors" title="パスワードを表示">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                        </button>
-                    </div>
-                    <div class="flex gap-2 pt-1">
-                        <button id="btn-email-login" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 sm:py-3 rounded-xl sm:rounded-2xl transition-all shadow-sm active:scale-95 text-sm">ログイン</button>
-                        <button id="btn-email-register" class="flex-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold py-2.5 sm:py-3 rounded-xl sm:rounded-2xl transition-all shadow-sm active:scale-95 text-sm">新規登録</button>
+                        <input type="password" id="passwordInput" class="w-full bg-slate-50 dark:bg-discord-dark border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white transition-all" placeholder="••••••••">
+                        <button id="togglePasswordBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2">👁️</button>
                     </div>
                 </div>
-
-                <div class="flex items-center mb-5">
-                    <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
-                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">または</span>
-                    <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
+                <div class="flex gap-2 pt-2">
+                    <button id="emailLoginBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95">ログイン</button>
+                    <button id="emailSignupBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold py-3 px-4 rounded-xl transition-all active:scale-95">新規登録</button>
                 </div>
+            </div>
 
-                <button id="btn-google-login" class="w-full bg-white dark:bg-discord-bg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-white font-bold py-2.5 sm:py-3.5 px-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-3 hover:bg-slate-50 dark:hover:bg-discord-hover transition-all shadow-sm hover:shadow-md active:scale-[0.98] text-sm sm:text-base">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                    Googleでログイン
-                </button>
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-700"></div></div>
+                <div class="relative flex justify-center text-xs"><span class="bg-white dark:bg-discord-darker px-2 text-slate-400 font-bold">または</span></div>
+            </div>
 
-                <!-- アカウント切替用：保存されたアカウント一覧 -->
-                <div id="saved-accounts-section" class="hidden mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-200 dark:border-slate-700/50 text-left">
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 font-bold flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                        保存されたアカウント
-                    </p>
-                    <div id="saved-accounts-list" class="space-y-2 max-h-28 overflow-y-auto pr-1"></div>
+            <button id="googleLoginBtn" class="w-full bg-white dark:bg-discord-hover border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold py-3 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-3 active:scale-95">
+                <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                Googleでログイン
+            </button>
+
+            <!-- アカウント切り替え履歴 -->
+            <div id="savedAccountsContainer" class="mt-8 border-t border-slate-200 dark:border-slate-700 pt-4 hidden">
+                <div class="text-[11px] font-bold text-slate-400 mb-2">保存されたアカウント (タップで切替)</div>
+                <div id="savedAccountsList" class="space-y-2">
+                    <!-- アカウントリストがここに入る -->
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- BAN画面 -->
-    <div id="banned-screen" class="hidden fixed inset-0 bg-red-50 dark:bg-discord-darkest z-50 flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-discord-darker p-8 rounded-2xl shadow-xl text-center max-w-sm w-full">
-            <div class="text-6xl mb-4">🚫</div>
-            <h2 class="text-xl font-bold text-red-600 dark:text-red-400 mb-2">アクセスが制限されています</h2>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mb-6">利用規約違反により、このアカウントは現在利用できません。</p>
-            <button id="btn-banned-logout" class="px-6 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg font-bold">ログアウト</button>
+    <!-- 左サイドバー -->
+    <div id="sidebar" class="w-full md:w-80 h-full border-r border-slate-200 dark:border-discord-darkest bg-white dark:bg-discord-darker flex flex-col shrink-0 transition-all z-20">
+        <!-- ユーザー情報ヘッダー -->
+        <div class="p-4 border-b border-slate-100 dark:border-discord-darkest flex items-center justify-between bg-slate-50/50 dark:bg-discord-dark">
+            <div class="flex items-center gap-3 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity" onclick="openProfileModal()">
+                <div class="relative shrink-0">
+                    <img id="myAvatar" src="https://placehold.co/80" class="w-10 h-10 rounded-2xl object-cover shadow-sm">
+                    <div class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-discord-darker"></div>
+                </div>
+                <div class="min-w-0">
+                    <div id="myName" class="font-extrabold text-sm truncate dark:text-white">User</div>
+                    <div id="myEmail" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">...</div>
+                </div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+                <button id="themeToggleBtn" class="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-discord-hover rounded-xl transition-colors">🌙</button>
+                <button id="logoutBtn" class="p-2 text-slate-400 hover:text-red-500 bg-slate-100 dark:bg-discord-hover rounded-xl transition-colors" title="ログアウト">🚪</button>
+            </div>
+        </div>
+
+        <!-- タブ切り替え -->
+        <div class="flex border-b border-slate-100 dark:border-discord-darkest">
+            <button class="tab-btn flex-1 py-3 text-xs font-extrabold text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 transition-colors" data-tab="rooms">チャット</button>
+            <button class="tab-btn flex-1 py-3 text-xs font-extrabold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" data-tab="users">フレンド(名簿)</button>
+            <button id="adminTabBtn" class="tab-btn flex-1 py-3 text-xs font-extrabold text-slate-400 hover:text-amber-500 transition-colors hidden" data-tab="admin">👑 管理</button>
+        </div>
+
+        <!-- 検索バー -->
+        <div class="p-3">
+            <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                <input type="text" id="sidebarSearch" class="w-full bg-slate-100 dark:bg-discord-hover text-sm rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white transition-all font-semibold placeholder-slate-400" placeholder="検索...">
+            </div>
+        </div>
+
+        <!-- リスト領域 -->
+        <div id="sidebarList" class="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5 hide-scroll">
+            <!-- JavaScriptで動的に生成 -->
+        </div>
+
+        <!-- グループ作成ボタン -->
+        <div class="p-4 border-t border-slate-100 dark:border-discord-darkest" id="createGroupContainer">
+            <button onclick="openCreateGroupModal()" class="w-full bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 font-extrabold text-xs py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+                <span class="text-lg">+</span> 新規グループ作成
+            </button>
         </div>
     </div>
 
-    <!-- メインアプリ -->
-    <div id="app-container" class="hidden flex h-full w-full bg-slate-100 dark:bg-discord-bg relative">
-        
-        <!-- モバイル用サイドバーオーバーレイ -->
-        <div id="sidebar-overlay" class="hidden md:hidden fixed inset-0 bg-black/50 z-30 opacity-0 transition-opacity duration-300"></div>
-
-        <!-- サイドバー -->
-        <div id="app-sidebar" class="fixed md:static inset-y-0 left-0 w-[280px] md:w-80 bg-white dark:bg-discord-darker border-r border-slate-200 dark:border-discord-darkest flex flex-col z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl md:shadow-none">
-            <!-- タブ -->
-            <div class="flex items-center px-4 pt-4 pb-2 border-b border-slate-100 dark:border-discord-darkest shrink-0">
-                <button id="tab-rooms" class="flex-1 py-2 text-sm font-bold text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 transition-colors">チャット</button>
-                <button id="tab-users" class="flex-1 py-2 text-sm font-bold text-slate-500 dark:text-discord-muted hover:text-slate-800 dark:hover:text-white transition-colors border-b-2 border-transparent">フレンド</button>
-                <button id="tab-admin" class="hidden flex-1 py-2 text-sm font-bold text-slate-500 dark:text-discord-muted hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors border-b-2 border-transparent">👑 管理</button>
-            </div>
-            
-            <div class="p-3 shrink-0">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-3 flex items-center text-slate-400">🔍</span>
-                    <input id="sidebar-search" type="text" placeholder="検索..." class="w-full pl-9 pr-4 py-2 bg-slate-100 dark:bg-discord-input rounded-xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow">
+    <!-- メインチャットエリア -->
+    <div id="mainArea" class="flex-1 flex flex-col bg-slate-50 dark:bg-discord-dark relative w-full mobile-hidden z-10">
+        <!-- チャットヘッダー -->
+        <div class="h-16 border-b border-slate-200 dark:border-discord-darkest bg-white/80 dark:bg-discord-darker/80 backdrop-blur-md flex items-center justify-between px-4 shrink-0 z-10">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="backToListBtn" class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-lg">
+                    ◀ 戻る
+                </button>
+                <div id="roomHeaderIcon" class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 flex items-center justify-center font-bold text-xl shrink-0">#</div>
+                <div class="min-w-0">
+                    <h2 id="roomTitle" class="font-extrabold text-base truncate dark:text-white">読込中...</h2>
+                    <p id="roomSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">...</p>
                 </div>
             </div>
-
-            <!-- リスト領域 -->
-            <div id="sidebar-content" class="flex-1 overflow-y-auto px-2 space-y-1"></div>
-
-            <div class="p-3 border-t border-slate-100 dark:border-discord-darkest shrink-0">
-                <button id="btn-new-group" class="w-full py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 mb-3">
-                    <span class="text-lg">+</span> 新規グループ作成
+            <div class="flex gap-2 shrink-0">
+                <button onclick="openPollModal()" class="p-2 text-slate-400 hover:text-blue-500 bg-white dark:bg-discord-hover hover:bg-blue-50 dark:hover:bg-discord-hover rounded-xl transition-colors shadow-sm border border-slate-200 dark:border-transparent group relative">
+                    📊
+                    <div class="absolute top-full mt-1 right-0 hidden group-hover:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">アンケート作成</div>
                 </button>
-                <div class="flex items-center justify-between p-2 bg-slate-50 dark:bg-discord-darkest rounded-xl">
-                    <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer hover:opacity-80 transition-opacity" id="btn-edit-profile" title="プロフィール編集">
-                        <div class="relative shrink-0">
-                            <img id="my-avatar" src="https://placehold.co/100x100" class="w-10 h-10 rounded-[1rem] object-cover shadow-sm border border-slate-200 dark:border-slate-700">
-                            <span id="my-status-dot" class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-discord-darkest"></span>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-sm font-extrabold dark:text-white truncate flex items-center gap-1">
-                                <span id="my-name">ユーザー</span>
-                                <span id="my-admin-crown" class="hidden text-xs" title="管理者">👑</span>
-                            </div>
-                            <div id="my-status-text" class="text-[10px] text-slate-500 dark:text-discord-muted truncate mt-0.5 font-medium">オンライン</div>
-                        </div>
-                    </div>
+                <button id="roomSettingsBtn" class="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-white dark:bg-discord-hover rounded-xl transition-colors shadow-sm border border-slate-200 dark:border-transparent hidden">⚙️</button>
+            </div>
+        </div>
+
+        <!-- ピン留めメッセージ表示領域 -->
+        <div id="pinnedMessagesArea" class="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-900/50 p-2 hidden flex-col gap-1 max-h-32 overflow-y-auto z-10 shadow-sm">
+            <!-- JSで生成 -->
+        </div>
+
+        <!-- メッセージ一覧 -->
+        <div id="messagesList" class="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth">
+            <!-- メッセージがここに入る -->
+        </div>
+
+        <!-- 返信中表示 -->
+        <div id="replyingToIndicator" class="hidden bg-slate-200 dark:bg-discord-hover px-4 py-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 border-t border-slate-300 dark:border-discord-darkest z-10">
+            <div class="flex items-center gap-2 truncate">
+                <span class="font-bold">↩️ 返信先:</span>
+                <span id="replyingToName" class="font-bold"></span>
+                <span id="replyingToText" class="truncate text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <button onclick="cancelReply()" class="text-slate-400 hover:text-red-500 p-1 shrink-0">✕</button>
+        </div>
+
+        <!-- 入力エリア -->
+        <div id="inputAreaContainer" class="p-4 bg-white dark:bg-discord-darker border-t border-slate-200 dark:border-discord-darkest shrink-0 z-10">
+            <form id="messageForm" class="flex items-end gap-2 relative">
+                <div class="flex-1 bg-slate-100 dark:bg-discord-hover rounded-2xl flex flex-col border border-transparent focus-within:border-blue-400 dark:focus-within:border-blue-500 transition-colors relative">
+                    <textarea id="messageInput" rows="1" class="w-full bg-transparent resize-none px-4 py-3 text-sm focus:outline-none dark:text-white hide-scroll" placeholder="メッセージを送信..." style="min-height: 44px; max-height: 120px;"></textarea>
                     
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button id="btn-invite" class="p-2.5 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-all shadow-sm bg-slate-100/50 dark:bg-discord-darkest" title="サイトに招待">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
-                        </button>
-                        <button id="theme-toggle-btn" class="p-2.5 text-slate-400 hover:text-slate-600 hover:bg-white dark:hover:bg-discord-hover rounded-xl transition-all shadow-sm bg-slate-100/50 dark:bg-discord-darkest" title="テーマ切替">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-                        </button>
-                        <button id="btn-switch-account" class="p-2.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-xl transition-all shadow-sm bg-slate-100/50 dark:bg-discord-darkest" title="アカウント切替・追加">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                        </button>
-                        <button id="btn-logout" class="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-all shadow-sm bg-slate-100/50 dark:bg-discord-darkest" title="ログアウト">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                        </button>
+                    <div class="flex justify-between items-center px-2 pb-2 pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
+                        <div class="flex gap-1">
+                            <input type="file" id="fileUpload" class="hidden" accept="image/*, .pdf, .zip">
+                            <button type="button" onclick="document.getElementById('fileUpload').click()" class="p-1.5 text-slate-400 hover:text-blue-500 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors group relative">
+                                📎
+                                <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">ファイル添付(750KB迄)</div>
+                            </button>
+                            <button type="button" class="p-1.5 text-slate-400 hover:text-amber-500 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" onclick="document.getElementById('messageInput').value += '😊'">😀</button>
+                        </div>
+                        <div class="text-[10px] text-slate-400 font-bold px-2">Enterで送信, Shift+Enterで改行</div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- チャットエリア -->
-        <div class="flex-1 flex flex-col min-w-0 relative bg-white dark:bg-discord-bg">
-            <!-- ヘッダー -->
-            <header class="h-16 px-4 border-b border-slate-200 dark:border-discord-darkest flex items-center justify-between glass-header z-20 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button id="btn-menu" class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                    </button>
-                    <div id="room-icon" class="text-xl font-bold text-slate-400 dark:text-discord-muted shrink-0">#</div>
-                    <div class="min-w-0">
-                        <h2 id="room-title" class="font-extrabold text-[15px] dark:text-white truncate tracking-tight">グローバルチャット</h2>
-                        <p id="room-subtitle" class="text-[11px] text-slate-500 dark:text-discord-muted truncate mt-0.5">全員が参加するルーム</p>
-                    </div>
-                </div>
-                
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <div id="admin-broadcast-ui" class="hidden items-center mr-2 gap-2 bg-red-50 dark:bg-red-900/30 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800">
-                        <input type="checkbox" id="broadcast-checkbox" class="w-4 h-4 rounded text-red-600 focus:ring-red-500 cursor-pointer">
-                        <label for="broadcast-checkbox" class="text-[11px] font-bold text-red-600 dark:text-red-400 cursor-pointer">全ルームに一斉送信 (Admin)</label>
-                    </div>
-                    <button id="btn-chat-search" class="p-2 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors" title="メッセージ検索">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    </button>
-                    <button id="btn-room-settings" class="hidden p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors" title="ルーム設定">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    </button>
-                </div>
-            </header>
-
-            <!-- 検索バー（インライン） -->
-            <div id="chat-search-bar" class="hidden absolute top-16 left-0 right-0 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-md border-b border-slate-200 dark:border-discord-darkest px-4 py-2 z-20 shadow-sm flex items-center gap-2">
-                <input id="chat-search-input" type="text" placeholder="このルーム内を検索..." class="flex-1 bg-slate-100 dark:bg-discord-input px-3 py-1.5 rounded-lg text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                <button id="btn-close-chat-search" class="text-sm font-bold text-slate-500 px-2 py-1 hover:bg-slate-100 dark:hover:bg-discord-hover rounded">閉じる</button>
-            </div>
-
-            <!-- ピン留めエリア -->
-            <div id="pinned-messages-area" class="hidden px-4 py-2.5 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/50 dark:border-amber-900/50 text-xs shadow-sm flex items-center justify-between gap-3 z-10 backdrop-blur-sm transition-all">
-                <!-- JSで中身を生成 -->
-            </div>
-
-            <!-- メッセージリスト -->
-            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 chat-wallpaper scroll-smooth">
-                <!-- JSで中身を生成 -->
-            </div>
-
-            <!-- 入力中表示 -->
-            <div id="typing-indicator" class="hidden px-5 py-1.5 text-[11px] font-bold text-slate-400 bg-white/80 dark:bg-discord-bg/80 backdrop-blur-sm absolute bottom-full left-0 z-10">
-                誰かが入力中...
-            </div>
-
-            <!-- フォーム領域 -->
-            <div class="px-3 sm:px-4 py-3 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl border-t border-slate-200 dark:border-discord-darkest shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] safe-bottom-area z-20 shrink-0">
-                
-                <!-- 返信プレビュー -->
-                <div id="reply-preview" class="hidden mb-2 px-3 py-2 bg-slate-100 dark:bg-discord-input rounded-xl border-l-4 border-blue-500 flex items-center justify-between text-xs animate-msg shadow-sm">
-                    <div class="min-w-0 pr-2">
-                        <div class="font-extrabold text-slate-700 dark:text-slate-300 mb-0.5 tracking-wide" id="reply-target-name">名前</div>
-                        <div class="text-slate-500 dark:text-discord-muted truncate" id="reply-target-text">テキスト</div>
-                    </div>
-                    <button id="cancel-reply-btn" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 dark:hover:bg-discord-hover rounded-lg shrink-0 transition-colors">✕</button>
-                </div>
-
-                <!-- 添付プレビュー -->
-                <div id="image-preview" class="hidden mb-2 relative inline-block animate-msg">
-                    <img id="image-preview-img" src="" class="h-20 rounded-xl object-cover shadow-md border border-slate-200 dark:border-slate-700">
-                    <audio id="audio-preview-player" controls class="hidden h-10 w-48"></audio>
-                    <div id="image-preview-text" class="text-xs text-slate-500 dark:text-discord-muted mt-1 font-medium px-1 truncate max-w-[12rem]"></div>
-                    <button id="cancel-image-btn" type="button" class="absolute -top-2 -right-2 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-full w-6 h-6 flex items-center justify-center shadow-lg hover:bg-slate-100 transition-colors border border-slate-200 dark:border-slate-700 font-bold text-sm">✕</button>
-                </div>
-
-                <form id="chat-form" class="relative flex items-end gap-1.5 sm:gap-2">
-                    <!-- 左側ツールボタン -->
-                    <div class="flex items-center bg-slate-100 dark:bg-discord-input rounded-2xl p-1 mb-[1px]">
-                        <button type="button" id="btn-emoji" class="p-2 sm:p-2.5 text-slate-400 hover:text-amber-500 rounded-xl hover:bg-white dark:hover:bg-discord-hover transition-colors" title="絵文字">😀</button>
-                        <label class="p-2 sm:p-2.5 text-slate-400 hover:text-emerald-500 rounded-xl hover:bg-white dark:hover:bg-discord-hover cursor-pointer transition-colors" title="画像/ファイル添付">
-                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                            <input type="file" id="image-input" class="hidden" accept="image/*, audio/*, video/*, .pdf, .doc, .docx, .xls, .xlsx, .txt, .zip">
-                        </label>
-                        <button type="button" id="btn-poll-modal" class="p-2 sm:p-2.5 text-slate-400 hover:text-indigo-500 rounded-xl hover:bg-white dark:hover:bg-discord-hover transition-colors hidden sm:block" title="アンケート作成">📊</button>
-                    </div>
-
-                    <!-- テキスト入力 -->
-                    <div class="flex-1 relative bg-slate-100 dark:bg-discord-input rounded-2xl flex items-end">
-                        <textarea id="message-input" rows="1" placeholder="メッセージを送信..." class="w-full bg-transparent px-4 py-3 sm:py-3.5 text-sm dark:text-white focus:outline-none resize-none max-h-32 rounded-2xl scroll-smooth"></textarea>
-                    </div>
-
-                    <!-- 右側ツールボタン -->
-                    <div class="flex items-center gap-1.5 mb-[1px]">
-                        <button type="button" id="btn-record" class="p-3 bg-slate-100 dark:bg-discord-input text-slate-500 hover:bg-slate-200 dark:hover:bg-discord-hover rounded-2xl transition-all shadow-sm active:scale-95" title="ボイスメッセージ（長押し不要）">🎙️</button>
-                        <button type="submit" id="btn-send" disabled class="p-3 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl disabled:opacity-50 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center">
-                            <svg class="w-5 h-5 sm:w-6 sm:h-6 transform translate-x-[2px] translate-y-[-1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                        </button>
-                    </div>
-
-                    <!-- 絵文字パレット -->
-                    <div id="emoji-picker" class="hidden absolute bottom-full left-0 mb-3 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl border border-slate-200 dark:border-discord-darkest rounded-[1.5rem] shadow-glass p-3 z-50 animate-modal">
-                        <div class="grid grid-cols-6 gap-1 text-xl" id="emoji-grid"></div>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- モーダル群 -->
-    <!-- プロフィール設定モーダル -->
-    <div id="modal-profile" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-sm p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight">プロフィール設定</h3>
-            <div class="space-y-4 text-sm">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-1.5">表示名</label>
-                    <input id="edit-profile-name" type="text" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-1.5">アバター画像のURL (任意)</label>
-                    <input id="edit-profile-avatar" type="url" placeholder="https://..." class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-1.5">ステータス</label>
-                    <select id="edit-profile-status" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none">
-                        <option value="online">🟢 オンライン</option>
-                        <option value="away">🟡 退席中</option>
-                        <option value="dnd">🔴 取り込み中</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-1.5">ひとこと (Bio)</label>
-                    <input id="edit-profile-bio" type="text" placeholder="例: 作業中..." class="w-full px-4 py-2.5 bg-slate-100 dark:bg-discord-input rounded-xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                </div>
-            </div>
-            <div class="flex justify-end gap-3 mt-7 pt-5 border-t border-slate-200 dark:border-slate-700/50">
-                <button id="btn-close-profile" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
-                <button id="btn-save-profile" class="px-6 py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition-all active:scale-95">保存する</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- グループ作成モーダル -->
-    <div id="modal-group" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight">新規グループ作成</h3>
-            <div class="space-y-5 text-sm">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">グループ名</label>
-                    <input id="new-group-name" type="text" placeholder="例: 文化祭実行委員会" class="w-full px-4 py-3 bg-slate-100 dark:bg-discord-input rounded-2xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">メンバー追加 (フレンドから)</label>
-                    <div id="group-member-list" class="max-h-48 overflow-y-auto space-y-1.5 p-1 bg-slate-50/50 dark:bg-discord-darkest/50 rounded-2xl border border-slate-100 dark:border-slate-800/50"></div>
-                </div>
-            </div>
-            <div class="flex justify-end gap-3 mt-8">
-                <button id="btn-close-group" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
-                <button id="btn-create-group" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md transition-all active:scale-95">作成する</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ルーム設定モーダル -->
-    <div id="modal-room-settings" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-sm h-[75vh] flex flex-col p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-5 dark:text-white tracking-tight flex items-center gap-2 border-b border-slate-200 dark:border-slate-700/50 pb-4">
-                <span class="text-2xl leading-none">⚙️</span> 
-                <span id="settings-room-name" class="truncate">ルーム設定</span>
-            </h3>
-            <div class="flex-1 overflow-y-auto space-y-6 pr-2">
-                <div>
-                    <h4 class="text-xs font-bold text-slate-500 dark:text-discord-muted mb-3 tracking-wide">参加メンバー (<span id="settings-member-count">0</span>)</h4>
-                    <div id="settings-member-list" class="space-y-2"></div>
-                </div>
-                
-                <div id="settings-danger-zone" class="pt-5 border-t border-red-200 dark:border-red-900/50 space-y-3">
-                    <h4 class="text-xs font-bold text-red-500 mb-3 tracking-wide">危険な操作</h4>
-                    <button id="btn-leave-group" class="w-full px-5 py-3.5 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 rounded-2xl transition-all border border-red-100 dark:border-red-900/50 text-left flex justify-between items-center active:scale-[0.98]">
-                        <span>グループから退出する</span><span class="text-lg">🚪</span>
-                    </button>
-                    <button id="btn-delete-group" class="w-full px-5 py-3.5 text-sm font-bold text-white bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-2xl transition-all shadow-md text-left flex justify-between items-center active:scale-[0.98]">
-                        <span>グループを削除する</span><span class="text-lg">🗑️</span>
-                    </button>
-                </div>
-            </div>
-            <div class="flex justify-end mt-6 pt-5 border-t border-slate-200 dark:border-slate-700/50">
-                <button id="btn-close-room-settings" class="px-6 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-discord-input hover:bg-slate-200 dark:hover:bg-discord-hover rounded-xl w-full transition-colors">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- アンケート作成モーダル -->
-    <div id="modal-poll" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white flex items-center gap-3 tracking-tight">
-                <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-500 dark:bg-indigo-900/40 dark:text-indigo-400 flex items-center justify-center text-lg">📊</span>
-                アンケート作成
-            </h3>
-            <div class="space-y-5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">質問内容</label>
-                    <input id="poll-question" type="text" placeholder="例: 次回のミーティングはいつが良いですか？" class="w-full px-4 py-3 bg-slate-100 dark:bg-discord-input rounded-2xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-shadow">
-                </div>
-                <div id="poll-options-container" class="space-y-2.5"></div>
-                <button id="btn-add-poll-option" type="button" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors flex items-center gap-1.5 px-1 mt-2">
-                    <span class="text-lg leading-none">+</span> 選択肢を追加
-                </button>
-            </div>
-            <div class="flex justify-end gap-3 mt-8">
-                <button id="btn-close-poll" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
-                <button id="btn-create-poll" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-xl shadow-md transition-all active:scale-95">送信する</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- メッセージ編集モーダル -->
-    <div id="modal-edit-msg" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-5 dark:text-white tracking-tight">メッセージを編集</h3>
-            <textarea id="edit-msg-input" rows="4" class="w-full p-4 bg-slate-100 dark:bg-discord-input rounded-2xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow resize-none"></textarea>
-            <div class="flex justify-end gap-3 mt-6">
-                <button id="btn-close-edit" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
-                <button id="btn-save-edit" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md transition-all active:scale-95">更新する</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- スレッドモーダル -->
-    <div id="modal-thread" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl w-full sm:max-w-xl h-[85dvh] sm:h-[80vh] sm:rounded-[2rem] rounded-t-[2rem] flex flex-col shadow-glass border border-white/20 dark:border-slate-700/50 overflow-hidden animate-modal">
-            <div class="px-6 py-4 border-b border-slate-200/60 dark:border-discord-darkest flex items-center justify-between glass-header z-10">
-                <h3 class="font-extrabold text-lg dark:text-white flex items-center gap-2"><span class="text-xl">💬</span> スレッド返信</h3>
-                <button id="btn-close-thread" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white bg-slate-100 dark:bg-discord-input rounded-full transition-colors">✕</button>
-            </div>
-            <div id="thread-parent-msg" class="p-5 bg-slate-50 dark:bg-discord-darkest/60 border-b border-slate-200/60 dark:border-discord-darkest text-sm shadow-inner z-0"></div>
-            <div id="thread-messages" class="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/30 dark:bg-discord-bg/30"></div>
-            <form id="thread-form" class="p-3 sm:p-4 border-t border-slate-200/60 dark:border-discord-darkest flex items-center gap-2 sm:gap-3 bg-white/90 dark:bg-discord-darker/90 backdrop-blur-md safe-bottom-area">
-                <input id="thread-input" type="text" placeholder="スレッドに返信..." class="flex-1 bg-slate-100 dark:bg-discord-input px-4 py-3 rounded-2xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow">
-                <button type="submit" class="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl shadow-md transition-all active:scale-95 shrink-0 flex items-center justify-center">
-                    <svg class="w-5 h-5 transform translate-x-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                <button type="submit" id="sendBtn" class="w-12 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-lg shadow-blue-500/30 transition-transform active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
                 </button>
             </form>
         </div>
     </div>
 
-    <!-- 招待モーダル -->
-    <div id="modal-invite" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-md p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal">
-            <h3 class="text-xl font-extrabold mb-6 dark:text-white tracking-tight">メールで招待</h3>
-            <div class="space-y-5 text-sm">
-                <p class="text-slate-500 dark:text-discord-muted text-xs font-medium">招待したい友達のメールアドレスを入力してください。</p>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 dark:text-discord-muted mb-2 tracking-wide">メールアドレス</label>
-                    <input id="invite-email-input" type="email" placeholder="friend@example.com" class="w-full px-4 py-3 bg-slate-100 dark:bg-discord-input rounded-2xl dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow">
-                </div>
+    <!-- 各種モーダル (初期非表示) -->
+    
+    <!-- グループ作成モーダル -->
+    <div id="createGroupModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-discord-darker p-6 rounded-2xl shadow-xl w-full max-w-md m-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="text-lg font-extrabold mb-4 dark:text-white">新規グループ作成</h3>
+            <input type="text" id="groupNameInput" class="w-full bg-slate-100 dark:bg-discord-dark border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 dark:text-white" placeholder="グループ名">
+            <div class="text-xs font-bold text-slate-500 mb-2">メンバー選択 (フレンドから)</div>
+            <div id="groupMembersSelect" class="max-h-40 overflow-y-auto space-y-1 mb-4 border border-slate-200 dark:border-slate-700 rounded-xl p-2 bg-slate-50 dark:bg-discord-dark">
+                <!-- JS生成 -->
             </div>
-            <div class="flex justify-end gap-3 mt-8">
-                <button id="btn-close-invite" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors">キャンセル</button>
-                <button id="btn-send-invite" class="px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                    送信する
-                </button>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('createGroupModal')" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors">キャンセル</button>
+                <button onclick="submitCreateGroup()" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm">作成する</button>
             </div>
         </div>
     </div>
 
-    <!-- 画像拡大ライトボックス -->
-    <div id="modal-image-lightbox" class="hidden fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 transition-opacity">
-        <button id="btn-close-lightbox" class="absolute top-6 right-6 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full text-xl font-bold backdrop-blur-sm transition-colors">✕</button>
-        <img id="lightbox-img" src="" alt="Full Preview" class="max-w-full max-h-[90dvh] rounded-[2rem] shadow-2xl object-contain animate-modal border border-white/10">
-    </div>
-
-    <!-- 汎用確認モーダル -->
-    <div id="modal-confirm" class="hidden fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white/95 dark:bg-discord-darker/95 backdrop-blur-xl rounded-[2rem] w-full max-w-sm p-7 shadow-glass border border-white/20 dark:border-slate-700/50 animate-modal text-center">
-            <div class="w-16 h-16 bg-slate-100 dark:bg-discord-input rounded-2xl mx-auto flex items-center justify-center text-2xl mb-4" id="confirm-icon">⚠️</div>
-            <h3 id="confirm-title" class="text-xl font-extrabold mb-3 dark:text-white tracking-tight">確認</h3>
-            <p id="confirm-desc" class="text-sm text-slate-600 dark:text-slate-300 mb-8 leading-relaxed"></p>
-            <div class="flex justify-center gap-3">
-                <button id="btn-confirm-cancel" class="px-5 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-colors w-1/2">キャンセル</button>
-                <button id="btn-confirm-ok" class="px-5 py-2.5 text-sm font-bold text-white rounded-xl shadow-md transition-all active:scale-95 w-1/2">実行する</button>
+    <!-- アンケート作成モーダル -->
+    <div id="pollModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-discord-darker p-6 rounded-2xl shadow-xl w-full max-w-md m-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="text-lg font-extrabold mb-4 dark:text-white">📊 アンケート作成</h3>
+            <input type="text" id="pollQuestion" class="w-full bg-slate-100 dark:bg-discord-dark border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 dark:text-white font-bold" placeholder="質問を入力...">
+            <div id="pollOptionsContainer" class="space-y-2 mb-4">
+                <input type="text" class="poll-opt w-full bg-slate-50 dark:bg-discord-hover border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none dark:text-white" placeholder="選択肢 1">
+                <input type="text" class="poll-opt w-full bg-slate-50 dark:bg-discord-hover border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none dark:text-white" placeholder="選択肢 2">
+            </div>
+            <button onclick="addPollOption()" class="text-xs font-bold text-blue-500 hover:text-blue-600 mb-6">+ 選択肢を追加</button>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('pollModal')" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors">キャンセル</button>
+                <button onclick="submitPoll()" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm">送信する</button>
             </div>
         </div>
     </div>
 
-    <!-- トースト通知コンテナ -->
-    <div id="toast-container" class="fixed top-6 right-4 sm:right-6 z-[100] flex flex-col gap-3 pointer-events-none w-[calc(100%-2rem)] sm:w-auto"></div>
+    <!-- プロフィール設定モーダル -->
+    <div id="profileModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-discord-darker p-6 rounded-2xl shadow-xl w-full max-w-sm m-4 border border-slate-200 dark:border-slate-700 text-center">
+            <h3 class="text-lg font-extrabold mb-4 dark:text-white">プロフィール設定</h3>
+            <img id="profileModalAvatar" src="https://placehold.co/120" class="w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-slate-100 dark:border-slate-700 shadow-md">
+            <input type="text" id="profileNameInput" class="w-full bg-slate-100 dark:bg-discord-dark border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-6 dark:text-white text-center font-bold" placeholder="表示名">
+            <div class="flex justify-between gap-2">
+                <button onclick="closeModal('profileModal')" class="flex-1 px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors">閉じる</button>
+                <button onclick="saveProfile()" class="flex-1 px-4 py-2 text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-600 rounded-xl transition-colors shadow-sm">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 画像拡大表示モーダル (Lightbox) -->
+    <div id="imageLightbox" class="fixed inset-0 z-[60] bg-black/90 hidden items-center justify-center cursor-pointer" onclick="closeModal('imageLightbox')">
+        <img id="lightboxImg" src="" class="max-w-[90%] max-h-[90%] object-contain rounded-lg shadow-2xl">
+    </div>
+
+    <!-- カスタム確認モーダル -->
+    <div id="customConfirmModal" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-discord-darker p-6 rounded-2xl shadow-xl w-full max-w-sm m-4 border border-slate-200 dark:border-slate-700">
+            <p id="customConfirmMessage" class="text-sm font-bold text-slate-800 dark:text-white mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-2">
+                <button id="customConfirmCancelBtn" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors">キャンセル</button>
+                <button id="customConfirmOkBtn" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-[80] hidden bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-lg transition-opacity"></div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import {
-            getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
-            onSnapshot, query, orderBy, limit, writeBatch, serverTimestamp, arrayUnion, arrayRemove
-        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+        // Firebase Config (環境変数またはフォールバック)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chat-cb195';
+        let firebaseConfig;
+        if (typeof __firebase_config !== 'undefined') {
+            try { firebaseConfig = JSON.parse(__firebase_config); } catch(e) { console.error("Firebase config parse error", e); }
+        }
+        if (!firebaseConfig) {
+            firebaseConfig = {
+                apiKey: "AIzaSyA8qrejpfSDqivN1AjKPmT8q8-2FLMVhX4",
+                authDomain: "chat-cb195.firebaseapp.com",
+                projectId: "chat-cb195",
+                storageBucket: "chat-cb195.firebasestorage.app",
+                messagingSenderId: "100294931097",
+                appId: "1:100294931097:web:b7bd2ac540020b77cf7e08"
+            };
+        }
 
-        // Firebase設定
-        const firebaseConfig = {
-            apiKey: "AIzaSyA8qrejpfSDqivN1AjKPmT8q8-2FLMVhX4",
-            authDomain: "chat-cb195.firebaseapp.com",
-            projectId: "chat-cb195",
-            storageBucket: "chat-cb195.firebasestorage.app",
-            messagingSenderId: "100294931097",
-            appId: "1:100294931097:web:b7bd2ac540020b77cf7e08",
-            measurementId: "G-V2CH6XJBXC"
-        };
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const app = initializeApp(firebaseConfig);
-        const analytics = getAnalytics(app);
         const auth = getAuth(app);
         const db = getFirestore(app);
-        const storage = getStorage(app);
+        const provider = new GoogleAuthProvider();
 
-        const FIRESTORE_PATH = "artifacts/chat-app/public/data";
-        const EMOJI_LIST = ["😀","😂","🥰","😎","😭","🙏","👍","❤️","🔥","🎉","✨","🤔","😱","👏","💯","🚀","💡","✅","❓","🎶","☕"];
+        // 状態管理
+        let currentUser = null;
+        let isAdmin = false;
+        let allUsers = [];
+        let allRooms = [];
+        let allMessages = [];
+        let currentTab = "rooms";
+        let currentRoomId = "global";
+        let currentRoomType = "room";
+        let currentRoomName = "グローバルチャット";
+        let searchQuerySidebar = "";
+        let replyingToId = null;
+        let savedAccounts = JSON.parse(localStorage.getItem("savedAccounts") || "[]");
+        let unsubUsers, unsubRooms, unsubMessages;
 
-        let currentUser = null, isAdmin = false;
-        let currentTab = "rooms", currentRoomId = "global";
-        let allUsers = [], allRooms = [], allMessages = [];
-        let searchQuerySidebar = "", searchQueryChat = "";
-        let pendingFile = null, replyingTo = null, editTargetId = null, activeThreadParentId = null;
-        let isRecording = false, mediaRecorder = null, audioChunks = [];
-        let typingTimeout = null, initialMessagesLoaded = false, forceScrollToBottom = true;
-        let unsubUsers = null, unsubRooms = null, unsubMessages = null;
-        const MESSAGE_LIMIT = 500;
-        const markedRead = new Set();
+        // ユーティリティ
+        window.jsq = (str) => {
+            if(str===null||str===undefined) return "''";
+            return "'" + String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
+        };
+        window.escapeHtml = (str) => {
+            if(str===null||str===undefined) return "";
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        };
+        const getTimestampMillis = (ts) => ts && ts.seconds ? ts.seconds * 1000 : Date.now();
+        const formatDate = (date) => {
+            const d = new Date(getTimestampMillis(date));
+            return `${d.getMonth()+1}/${d.getDate()} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        };
+        const getDmRoomId = (uid1, uid2) => [uid1, uid2].sort().join("_");
 
-        const D = {};
-        const elementsToBind = [
-            "login-screen", "btn-google-login", "login-email", "login-password", "btn-toggle-password", "btn-email-login", "btn-email-register",
-            "saved-accounts-section", "saved-accounts-list", "banned-screen", "btn-banned-logout",
-            "app-container", "sidebar-overlay", "app-sidebar", "btn-edit-profile",
-            "my-avatar", "my-status-dot", "my-name", "my-admin-crown", "my-status-text",
-            "btn-invite", "theme-toggle-btn", "btn-switch-account", "btn-logout", "tab-rooms", "tab-users", "tab-admin",
-            "sidebar-search", "btn-new-group", "sidebar-content", "btn-menu",
-            "room-icon", "room-title", "room-subtitle", "admin-broadcast-ui",
-            "broadcast-checkbox", "btn-room-settings", "btn-chat-search",
-            "chat-search-bar", "chat-search-input", "btn-close-chat-search",
-            "pinned-messages-area", "chat-messages", "typing-indicator",
-            "reply-preview", "reply-target-name", "reply-target-text", "cancel-reply-btn",
-            "image-preview", "image-preview-img", "audio-preview-player", "image-preview-text", "cancel-image-btn",
-            "emoji-picker", "emoji-grid", "chat-form", "btn-emoji", "image-input",
-            "btn-poll-modal", "btn-record", "message-input", "btn-send",
-            "modal-profile", "edit-profile-name", "edit-profile-avatar", "edit-profile-status", "edit-profile-bio",
-            "btn-close-profile", "btn-save-profile", "modal-group", "new-group-name",
-            "group-member-list", "btn-close-group", "btn-create-group",
-            "modal-room-settings", "settings-room-name", "settings-member-count", "settings-member-list",
-            "settings-danger-zone", "btn-leave-group", "btn-delete-group", "btn-close-room-settings",
-            "modal-poll", "poll-question", "poll-options-container", "btn-add-poll-option", "btn-close-poll", "btn-create-poll",
-            "modal-edit-msg", "edit-msg-input", "btn-close-edit", "btn-save-edit",
-            "modal-thread", "btn-close-thread", "thread-parent-msg", "thread-messages", "thread-form", "thread-input",
-            "modal-image-lightbox", "lightbox-img", "btn-close-lightbox",
-            "toast-container", "modal-confirm", "confirm-title", "confirm-desc", "btn-confirm-cancel", "btn-confirm-ok",
-            "modal-invite", "invite-email-input", "btn-close-invite", "btn-send-invite"
-        ];
-        
-        elementsToBind.forEach(id => {
-            const el = document.getElementById(id);
-            if(el) D[id.replace(/-./g, x => x[1].toUpperCase())] = el;
+        // 通知・確認ダイアログ (alert/confirm代替)
+        let toastTimer = null;
+        window.showToast = (msg) => {
+            const el = document.getElementById("toastNotification");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+        };
+        window.showConfirm = (msg) => new Promise((resolve) => {
+            const modal = document.getElementById("customConfirmModal");
+            document.getElementById("customConfirmMessage").textContent = msg;
+            modal.classList.remove("hidden");
+            const cleanup = (result) => {
+                modal.classList.add("hidden");
+                okBtn.removeEventListener("click", onOk);
+                cancelBtn.removeEventListener("click", onCancel);
+                resolve(result);
+            };
+            const okBtn = document.getElementById("customConfirmOkBtn");
+            const cancelBtn = document.getElementById("customConfirmCancelBtn");
+            const onOk = () => cleanup(true);
+            const onCancel = () => cleanup(false);
+            okBtn.addEventListener("click", onOk);
+            cancelBtn.addEventListener("click", onCancel);
         });
         
-        D.pinnedArea = D.pinnedMessagesArea;
-        D.msgInput = D.messageInput;
-        D.modalLightbox = D.modalImageLightbox;
-
-        function escapeHtml(str) { return typeof str !== "string" ? "" : str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
-        function jsq(v) { return escapeHtml(JSON.stringify(String(v ?? ""))); }
-        function showToast(message, type = "info") {
-            const toast = document.createElement("div");
-            const colors = { info: "bg-slate-800 text-white", success: "bg-emerald-600 text-white", error: "bg-red-600 text-white", warning: "bg-amber-600 text-white" };
-            toast.className = `px-5 py-3.5 rounded-2xl shadow-glass border border-transparent text-sm font-bold transition-all duration-300 transform translate-x-8 opacity-0 pointer-events-auto w-full sm:max-w-sm ${colors[type]}`;
-            toast.textContent = message;
-            D.toastContainer.appendChild(toast);
-            requestAnimationFrame(() => toast.classList.remove("translate-x-8", "opacity-0"));
-            setTimeout(() => { toast.classList.add("opacity-0", "translate-x-8"); setTimeout(() => toast.remove(), 300); }, 3200);
-        }
-
-        function showConfirmModal(title, desc, okLabel = "実行", okColor = "bg-red-600 hover:bg-red-700", icon = "⚠️") {
-            return new Promise(res => {
-                D.confirmTitle.textContent = title; D.confirmDesc.textContent = desc; D.btnConfirmOk.textContent = okLabel; document.getElementById("confirm-icon").textContent = icon;
-                D.btnConfirmOk.className = `px-5 py-2.5 text-sm font-bold text-white rounded-xl shadow-md transition-all active:scale-95 w-1/2 ${okColor}`;
-                D.modalConfirm.classList.remove("hidden");
-                const cleanup = (val) => {
-                    D.modalConfirm.classList.add("hidden");
-                    D.btnConfirmOk.removeEventListener("click", onOk); D.btnConfirmCancel.removeEventListener("click", onCancel);
-                    res(val);
-                };
-                const onOk = () => cleanup(true), onCancel = () => cleanup(false);
-                D.btnConfirmOk.addEventListener("click", onOk); D.btnConfirmCancel.addEventListener("click", onCancel);
+        // モーダル管理
+        window.closeModal = (id) => { document.getElementById(id).classList.add("hidden"); };
+        window.openCreateGroupModal = () => {
+            const me = allUsers.find(u => u.uid === currentUser.uid);
+            const myFriends = Array.isArray(me?.friends) ? me.friends : [];
+            let html = "";
+            myFriends.forEach(fid => {
+                const u = allUsers.find(x => x.uid === fid);
+                if(u) {
+                    html += `<label class="flex items-center gap-2 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer">
+                                <input type="checkbox" value="${u.uid}" class="group-member-cb rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                                <img src="${escapeHtml(u.photoURL)}" class="w-6 h-6 rounded-full object-cover">
+                                <span class="text-sm font-bold dark:text-gray-300">${escapeHtml(u.displayName)}</span>
+                             </label>`;
+                }
             });
-        }
+            if(html==="") html = '<div class="text-xs text-slate-500 p-2">フレンドがいません。</div>';
+            document.getElementById("groupMembersSelect").innerHTML = html;
+            document.getElementById("groupNameInput").value = "";
+            document.getElementById("createGroupModal").classList.remove("hidden");
+        };
+        window.openPollModal = () => { document.getElementById("pollModal").classList.remove("hidden"); };
+        window.openProfileModal = () => {
+            document.getElementById("profileNameInput").value = currentUser.displayName || "";
+            document.getElementById("profileModalAvatar").src = currentUser.photoURL || "https://placehold.co/120";
+            document.getElementById("profileModal").classList.remove("hidden");
+        };
+        window.openLightbox = (src) => {
+            document.getElementById("lightboxImg").src = src;
+            document.getElementById("imageLightbox").classList.remove("hidden");
+            document.getElementById("imageLightbox").style.display = "flex";
+        };
 
-        function getDmRoomId(uid1, uid2) { return [uid1, uid2].sort().join("_"); }
-        function resolveRoomLabel(roomId) {
-            if (!roomId || roomId === "global") return "グローバル";
-            if (roomId === "admin_all") return "全体監視";
-            const g = allRooms.find(r => r.id === roomId); if (g) return `グループ: ${g.name}`;
-            if (roomId.includes("_")) {
-                const parts = roomId.split("_");
-                const u1 = allUsers.find(u => u.uid === parts[0])?.displayName || "ユーザー";
-                const u2 = allUsers.find(u => u.uid === parts[1])?.displayName || "ユーザー";
-                return `DM (${u1} ⇔ ${u2})`;
-            }
-            return roomId;
-        }
-
-        function formatTime(ts) {
-            if (!ts) return "送信中";
-            const date = ts.toDate ? ts.toDate() : new Date(ts);
-            return date.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-        }
-        function formatDateLabel(ts) {
-            if (!ts) return "今日";
-            const date = ts.toDate ? ts.toDate() : new Date(ts);
-            return date.toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
-        }
-        function getTimestampMillis(ts) { return !ts ? Date.now() : ts.toMillis ? ts.toMillis() : ts.seconds ? ts.seconds * 1000 : new Date(ts).getTime() || Date.now(); }
-
-        function formatMessageText(text) {
-            let es = escapeHtml(text);
-            es = es.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="underline font-medium break-all opacity-90 hover:opacity-100">$1</a>');
-            return es.replace(/\n/g, "<br>");
-        }
-
-        function compressImage(file, maxWidth = 1280, quality = 0.8) {
-            return new Promise((res, rej) => {
-                const img = new Image(); const url = URL.createObjectURL(file);
-                img.onload = () => {
-                    URL.revokeObjectURL(url);
-                    let { width, height } = img;
-                    if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
-                    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-                    const ctx = canvas.getContext("2d"); ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob(blob => blob ? res(blob) : rej(new Error("Compress failed")), "image/jpeg", quality);
-                };
-                img.onerror = (e) => { URL.revokeObjectURL(url); rej(e); }; img.src = url;
-            });
-        }
-
-        function initTheme() {
-            const dark = localStorage.getItem("nexus-theme") === "dark" || (!localStorage.getItem("nexus-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
-            document.documentElement.classList.toggle("dark", dark);
-        }
-        initTheme();
-        D.themeToggleBtn.addEventListener("click", () => {
-            document.documentElement.classList.toggle("dark");
-            localStorage.setItem("nexus-theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
-            showToast(document.documentElement.classList.contains("dark") ? "ダークモード🌙" : "ライトモード☀️", "info");
+        // ダークモード切替
+        let isDark = localStorage.getItem("theme") === "dark" || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const applyTheme = () => {
+            if(isDark) document.documentElement.classList.add("dark");
+            else document.documentElement.classList.remove("dark");
+        };
+        applyTheme();
+        document.getElementById("themeToggleBtn").addEventListener("click", () => {
+            isDark = !isDark;
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            applyTheme();
         });
 
-        function closeSidebarMobile() { if (window.innerWidth < 768) { D.appSidebar.classList.add("-translate-x-full"); D.sidebarOverlay.classList.remove("opacity-100"); setTimeout(() => D.sidebarOverlay.classList.add("hidden"), 300); } }
-        D.btnMenu.addEventListener("click", () => { D.appSidebar.classList.remove("-translate-x-full"); D.sidebarOverlay.classList.remove("hidden"); D.sidebarOverlay.classList.add("opacity-100"); });
-        D.sidebarOverlay.addEventListener("click", closeSidebarMobile);
-        window.addEventListener("resize", () => {
-            if (window.innerWidth >= 768) { D.appSidebar.classList.remove("-translate-x-full"); D.sidebarOverlay.classList.add("hidden"); }
-            else if (!D.appSidebar.classList.contains("-translate-x-full")) D.appSidebar.classList.add("-translate-x-full");
-        });
-
-        EMOJI_LIST.forEach(emoji => {
-            const btn = document.createElement("button"); btn.type = "button"; btn.textContent = emoji;
-            btn.className = "p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl transition-all hover:scale-110 active:scale-95";
-            btn.addEventListener("click", () => { D.msgInput.value += emoji; D.emojiPicker.classList.add("hidden"); updateSendButtonState(); D.msgInput.focus(); });
-            D.emojiGrid.appendChild(btn);
-        });
-        D.btnEmoji.addEventListener("click", (e) => { e.stopPropagation(); D.emojiPicker.classList.toggle("hidden"); });
-        document.addEventListener("click", (e) => { if (!D.emojiPicker.contains(e.target) && e.target !== D.btnEmoji) D.emojiPicker.classList.add("hidden"); });
-
-        D.btnTogglePassword.addEventListener("click", () => {
-            if (D.loginPassword.type === "password") {
-                D.loginPassword.type = "text";
-                D.btnTogglePassword.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
-            } else {
-                D.loginPassword.type = "password";
-                D.btnTogglePassword.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
-            }
-        });
-
-        function getSavedAccounts() { try { return JSON.parse(localStorage.getItem("nexus-saved-accounts")) || []; } catch { return []; } }
-        function saveAccountToLocal(user) {
-            if (!user || (!user.email && !user.displayName)) return;
-            const accounts = getSavedAccounts();
-            const email = user.email || "";
-            const uid = user.uid;
-            const displayName = user.displayName || email.split("@")[0] || "ユーザー";
-            const photoURL = user.photoURL || "https://placehold.co/100";
-            const provider = user.providerData?.[0]?.providerId || "password";
-
-            const info = { uid, email, displayName, photoURL, provider };
-            const filtered = accounts.filter(a => a.uid !== uid && (a.email ? a.email !== email : true));
-            filtered.unshift(info);
-            localStorage.setItem("nexus-saved-accounts", JSON.stringify(filtered.slice(0, 5)));
-            renderSavedAccounts();
-        }
+        // --- アカウント履歴管理 ---
         function renderSavedAccounts() {
-            const accounts = getSavedAccounts();
-            if (accounts.length > 0) {
-                D.savedAccountsSection.classList.remove("hidden");
-                const normalizedAccounts = accounts.map(a => typeof a === 'string' ? { email: a, displayName: a, photoURL: "https://placehold.co/100", provider: "password" } : a);
-                D.savedAccountsList.innerHTML = normalizedAccounts.map((a, i) => `
-                    <button type="button" class="saved-account-btn w-full text-left px-4 py-2.5 bg-slate-50 dark:bg-discord-darkest hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors border border-slate-200 dark:border-slate-700/50 flex items-center gap-3" data-idx="${i}">
-                        <img src="${escapeHtml(a.photoURL)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-600">
-                        <div class="truncate flex-1">
-                            <div class="truncate leading-tight">${escapeHtml(a.displayName)}</div>
-                            ${a.email ? `<div class="text-[10px] text-slate-500 font-normal truncate">${escapeHtml(a.email)}</div>` : ''}
+            const container = document.getElementById("savedAccountsContainer");
+            const list = document.getElementById("savedAccountsList");
+            if(savedAccounts.length === 0) {
+                container.classList.add("hidden");
+                return;
+            }
+            container.classList.remove("hidden");
+            let html = "";
+            savedAccounts.forEach(acc => {
+                html += `
+                <div class="flex items-center justify-between p-2 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl cursor-pointer transition-colors border border-slate-100 dark:border-slate-700 bg-white dark:bg-discord-dark">
+                    <div class="flex items-center gap-3 overflow-hidden flex-1" onclick="switchAccount('${acc.email}')">
+                        <img src="${escapeHtml(acc.photoURL)}" class="w-8 h-8 rounded-full object-cover shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-700 dark:text-gray-200 truncate">${escapeHtml(acc.displayName)}</div>
+                            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(acc.email)}</div>
                         </div>
-                        ${a.provider === 'google.com' ? `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>` : `<span class="text-xs">✉️</span>`}
-                    </button>
-                `).join("");
-                
-                document.querySelectorAll(".saved-account-btn").forEach(btn => btn.addEventListener("click", async (e) => {
-                    const acc = normalizedAccounts[e.currentTarget.dataset.idx];
-                    if (acc.provider === 'google.com') {
-                        try { const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: "select_account", login_hint: acc.email }); await signInWithPopup(auth, provider); } catch(err) { showToast("Googleログインエラー", "error"); }
-                    } else { D.loginEmail.value = acc.email; D.loginPassword.focus(); }
-                }));
-            } else { D.savedAccountsSection.classList.add("hidden"); }
+                    </div>
+                    <button onclick="removeSavedAccount('${acc.uid}')" class="p-2 text-slate-400 hover:text-red-500 transition-colors shrink-0">✕</button>
+                </div>`;
+            });
+            list.innerHTML = html;
+        }
+        window.switchAccount = (email) => {
+            document.getElementById("emailInput").value = email;
+            document.getElementById("passwordInput").value = "";
+            document.getElementById("passwordInput").focus();
+        };
+        window.removeSavedAccount = (uid) => {
+            savedAccounts = savedAccounts.filter(a => a.uid !== uid);
+            localStorage.setItem("savedAccounts", JSON.stringify(savedAccounts));
+            renderSavedAccounts();
+        };
+        function saveAccountLocally(user) {
+            savedAccounts = savedAccounts.filter(a => a.uid !== user.uid);
+            savedAccounts.unshift({ uid: user.uid, email: user.email, displayName: user.displayName || user.email.split('@')[0], photoURL: user.photoURL || "https://placehold.co/80" });
+            if(savedAccounts.length > 3) savedAccounts.pop();
+            localStorage.setItem("savedAccounts", JSON.stringify(savedAccounts));
+            renderSavedAccounts();
         }
         renderSavedAccounts();
 
-        function validatePassword(pass) {
-            return pass.length >= 6 && /[a-z]/.test(pass) && /\d/.test(pass);
+        // パスワード表示切替
+        document.getElementById("togglePasswordBtn").addEventListener("click", function() {
+            const inp = document.getElementById("passwordInput");
+            if(inp.type === "password") { inp.type = "text"; this.textContent = "🙈"; }
+            else { inp.type = "password"; this.textContent = "👁️"; }
+        });
+
+        const validatePassword = (pw) => {
+            if(pw.length < 6) return "パスワードは6文字以上にしてください。";
+            if(!/[a-z]/.test(pw)) return "小文字を含めてください。";
+            if(!/[0-9]/.test(pw)) return "数字を含めてください。";
+            return null;
+        };
+        const showError = (msg) => {
+            const err = document.getElementById("loginError");
+            err.textContent = msg; err.classList.remove("hidden");
+        };
+
+        // --- 認証 ---
+        async function ensureUserDoc(user) {
+            const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', user.uid);
+            const snap = await getDoc(userRef);
+            if(!snap.exists()) {
+                await setDoc(userRef, {
+                    uid: user.uid, email: user.email,
+                    displayName: user.displayName || user.email.split('@')[0],
+                    photoURL: user.photoURL || "https://placehold.co/100",
+                    isOnline: true, isAdmin: false, isBanned: false,
+                    friends: [], friendRequests: [],
+                    createdAt: serverTimestamp()
+                });
+            } else {
+                await updateDoc(userRef, { isOnline: true });
+            }
         }
 
-        D.btnEmailRegister.addEventListener("click", async () => {
-            const email = D.loginEmail.value.trim(), pass = D.loginPassword.value;
-            if (!email) return showToast("メールアドレスを入力してください", "warning");
-            if (!validatePassword(pass)) return showToast("パスワードは小文字と数字を含む6文字以上にしてください", "warning");
-            try { D.btnEmailRegister.disabled = true; await createUserWithEmailAndPassword(auth, email, pass); showToast("作成しました！", "success"); }
-            catch (err) { 
-                let msg = err.message;
-                if (err.code === "auth/email-already-in-use") msg = "このメールアドレスは既に登録されています";
-                else if (err.code === "auth/invalid-email") msg = "無効なメールアドレスです";
-                else if (err.code === "auth/operation-not-allowed") msg = "メール登録が許可されていません(Firebase設定を確認)";
-                showToast("登録エラー: " + msg, "error"); 
-            } finally { D.btnEmailRegister.disabled = false; }
-        });
-        D.btnEmailLogin.addEventListener("click", async () => {
-            const email = D.loginEmail.value.trim(), pass = D.loginPassword.value;
-            if (!email || !pass) return showToast("入力してください", "warning");
-            try { D.btnEmailLogin.disabled = true; await signInWithEmailAndPassword(auth, email, pass); showToast("ログインしました", "success"); }
-            catch (err) { 
-                let msg = "パスワードやメールが間違っています";
-                if (err.code === "auth/user-not-found" || err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") msg = "メールアドレスまたはパスワードが違います";
-                else if (err.code === "auth/operation-not-allowed") msg = "メールログインが許可されていません(設定確認)";
-                showToast("エラー: " + msg, "error"); 
-            } finally { D.btnEmailLogin.disabled = false; }
-        });
-        D.btnSwitchAccount.addEventListener("click", async () => { await handleSignOut(); renderSavedAccounts(); showToast("アカウントを切り替えます", "info"); });
-
-        D.btnGoogleLogin.addEventListener("click", async () => {
-            try { const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: "select_account" }); await signInWithPopup(auth, provider); }
-            catch (err) { if (err.code === "auth/unauthorized-domain") showToast("エラー: Firebaseでドメインを許可してください", "error"); else showToast("エラー: " + err.message, "error"); }
-        });
-
-        async function handleSignOut() {
+        document.getElementById("googleLoginBtn").addEventListener("click", async () => {
             try {
-                if (unsubUsers) unsubUsers(); if (unsubRooms) unsubRooms(); if (unsubMessages) unsubMessages();
-                if (currentUser) await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false, typingIn: "" }).catch(()=>console.error);
-                allUsers = []; allRooms = []; allMessages = []; markedRead.clear();
-                currentRoomId = "global"; currentTab = "rooms"; initialMessagesLoaded = false;
-                await signOut(auth);
-            } catch (e) {}
-        }
-        D.btnLogout.addEventListener("click", handleSignOut);
-        D.btnBannedLogout.addEventListener("click", handleSignOut);
+                const res = await signInWithPopup(auth, provider);
+                await ensureUserDoc(res.user);
+            } catch (error) { showError("Googleログインに失敗しました: " + error.message); }
+        });
+        
+        document.getElementById("emailSignupBtn").addEventListener("click", async () => {
+            const email = document.getElementById("emailInput").value.trim();
+            const pass = document.getElementById("passwordInput").value;
+            if(!email || !pass) return showError("メールアドレスとパスワードを入力してください。");
+            const err = validatePassword(pass);
+            if(err) return showError(err);
+            
+            try {
+                const res = await createUserWithEmailAndPassword(auth, email, pass);
+                await ensureUserDoc(res.user);
+            } catch (error) { showError(error.code === 'auth/email-already-in-use' ? "このメールアドレスは既に登録されています。" : "登録エラー: " + error.message); }
+        });
+
+        document.getElementById("emailLoginBtn").addEventListener("click", async () => {
+            const email = document.getElementById("emailInput").value.trim();
+            const pass = document.getElementById("passwordInput").value;
+            if(!email || !pass) return showError("入力が不足しています。");
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (error) { showError("ログイン失敗: メアドかパスワードが違います。"); }
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            if(currentUser) {
+                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+                await updateDoc(userRef, { isOnline: false }).catch(()=>{});
+            }
+            if(unsubUsers) unsubUsers(); if(unsubRooms) unsubRooms(); if(unsubMessages) unsubMessages();
+            await signOut(auth);
+            document.getElementById("loginScreen").classList.remove("hidden");
+        });
 
         onAuthStateChanged(auth, async (user) => {
-            if (!user) {
-                currentUser = null; isAdmin = false;
-                D.appContainer.classList.add("hidden"); D.bannedScreen.classList.add("hidden"); D.loginScreen.classList.remove("hidden");
-                return;
-            }
-            currentUser = user; D.loginScreen.classList.add("hidden");
-            saveAccountToLocal(user);
-            try {
-                const userRef = doc(db, `${FIRESTORE_PATH}/users`, user.uid);
-                const snap = await getDoc(userRef);
-                if (!snap.exists()) {
-                    await setDoc(userRef, { uid: user.uid, displayName: user.displayName || user.email?.split("@")[0] || "ユーザー", email: user.email || "", photoURL: user.photoURL || "https://placehold.co/100x100/3b82f6/ffffff?text=U", status: "online", bio: "", isOnline: true, isBanned: false, isAdmin: false, typingIn: "", createdAt: serverTimestamp() });
-                } else { await updateDoc(userRef, { isOnline: true }); }
+            if (user) {
+                currentUser = user;
+                saveAccountLocally(user);
+                document.getElementById("loginScreen").classList.add("hidden");
+                // Check Admin
+                try {
+                    const idTokenResult = await user.getIdTokenResult();
+                    isAdmin = idTokenResult.claims.email_verified && ["tm.vivace.727@gmail.com", "ka27173@sit-kashiwa.com"].includes(user.email);
+                } catch(e) { isAdmin = false; }
+                
+                if(isAdmin) document.getElementById("adminTabBtn").classList.remove("hidden");
+                
                 startRealtimeListeners();
-            } catch (err) {
-                if (err.code === "permission-denied") showToast("権限エラー: Firestoreのルールを設定してください", "error"); else showToast("初期化エラー", "error");
-                await signOut(auth);
+            } else {
+                currentUser = null; isAdmin = false;
+                document.getElementById("loginScreen").classList.remove("hidden");
             }
         });
 
+        // --- Firestore Listeners ---
         function startRealtimeListeners() {
-            if (unsubUsers) unsubUsers(); if (unsubRooms) unsubRooms(); if (unsubMessages) unsubMessages();
+            const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+            unsubUsers = onSnapshot(usersRef, (snap) => {
+                allUsers = [];
+                snap.forEach(d => allUsers.push(d.data()));
+                const me = allUsers.find(u => u.uid === currentUser.uid);
+                if(me?.isBanned) { auth.signOut(); showToast("BANされています"); return; }
+                
+                document.getElementById("myName").textContent = me?.displayName || currentUser.displayName || "User";
+                document.getElementById("myEmail").textContent = me?.email || currentUser.email || "";
+                document.getElementById("myAvatar").src = me?.photoURL || currentUser.photoURL || "https://placehold.co/80";
+                updateSidebar(); renderMessages();
+            }, e => console.error(e));
 
-            unsubUsers = onSnapshot(collection(db, `${FIRESTORE_PATH}/users`), (snapshot) => {
-                allUsers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                const me = allUsers.find(u => u.uid === currentUser?.uid);
-                if (me?.isBanned) { D.appContainer.classList.add("hidden"); D.bannedScreen.classList.remove("hidden"); return; }
-                else { D.bannedScreen.classList.add("hidden"); D.appContainer.classList.remove("hidden"); }
+            const roomsRef = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+            unsubRooms = onSnapshot(roomsRef, (snap) => {
+                allRooms = []; snap.forEach(d => allRooms.push(d.data()));
+                updateSidebar();
+            }, e => console.error(e));
 
-                const prevAdmin = isAdmin;
-                isAdmin = currentUser?.emailVerified === true && (currentUser.email === "tm.vivace.727@gmail.com" || currentUser.email === "ka27173@sit-kashiwa.com");
-
-                if (me) {
-                    D.myName.textContent = me.displayName || "ユーザー"; D.myAvatar.src = me.photoURL || "https://placehold.co/100";
-                    const sm = { online:{l:"オンライン",c:"bg-emerald-500"}, away:{l:"退席中",c:"bg-amber-500"}, dnd:{l:"取り込み中",c:"bg-red-500"} };
-                    const st = sm[me.status] || sm.online;
-                    D.myStatusDot.className = `absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ${st.c} border-2 border-white dark:border-discord-darker`;
-                    D.myStatusText.textContent = me.bio ? `${st.l}・${me.bio}` : st.l;
-                }
-
-                D.myAdminCrown.classList.toggle("hidden", !isAdmin); D.tabAdmin.classList.toggle("hidden", !isAdmin);
-                D.adminBroadcastUi.classList.toggle("hidden", !isAdmin);
-                if (!isAdmin) {
-                    if (currentTab === "admin") switchTab("rooms");
-                    if (currentRoomId === "admin_all") selectRoom("global", "グローバルチャット");
-                }
-                updateSidebar(); updateTypingIndicatorUI(); if (prevAdmin !== isAdmin) renderMessages();
-            });
-
-            unsubRooms = onSnapshot(collection(db, `${FIRESTORE_PATH}/rooms`), (snapshot) => {
-                allRooms = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); updateSidebar();
-            });
-
-            const msgQuery = query(collection(db, `${FIRESTORE_PATH}/messages`), orderBy("createdAt", "desc"), limit(MESSAGE_LIMIT));
-            unsubMessages = onSnapshot(msgQuery, (snapshot) => {
-                allMessages = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => getTimestampMillis(a.createdAt) - getTimestampMillis(b.createdAt));
-                if (initialMessagesLoaded) {
-                    snapshot.docChanges().forEach(change => {
-                        if (change.type === "added") {
-                            const msg = change.doc.data();
-                            if (msg.uid !== currentUser?.uid && !msg.isDeleted && (document.hidden || (msg.roomId !== currentRoomId && currentRoomId !== "admin_all"))) {
-                                showToast(`${msg.displayName || "ユーザー"}: ${msg.text || "メディアを受信"}`, "info");
-                            }
-                        }
-                    });
-                }
-                initialMessagesLoaded = true;
-
-                if (currentUser && currentRoomId !== "admin_all" && !document.hidden) {
-                    const unread = allMessages.filter(m => m.roomId === currentRoomId && m.uid !== currentUser.uid && !m.threadParentId && !markedRead.has(m.id) && (!m.readBy || !m.readBy.includes(currentUser.uid)));
-                    for (let i = 0; i < unread.length; i += 400) {
-                        const chunk = unread.slice(i, i + 400); const batch = writeBatch(db);
-                        chunk.forEach(m => { markedRead.add(m.id); batch.update(doc(db, `${FIRESTORE_PATH}/messages`, m.id), { readBy: arrayUnion(currentUser.uid) }); });
-                        batch.commit().catch(e => { console.error(e); chunk.forEach(m => markedRead.delete(m.id)); });
-                    }
-                }
-                updateSidebar(); renderPinnedMessages(); renderMessages(); if (!D.modalThread.classList.contains("hidden") && activeThreadParentId) renderThreadMessages();
-            });
+            const msgsRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+            unsubMessages = onSnapshot(msgsRef, (snap) => {
+                allMessages = []; snap.forEach(d => allMessages.push({ id: d.id, ...d.data() }));
+                allMessages.sort((a, b) => getTimestampMillis(a.createdAt) - getTimestampMillis(b.createdAt));
+                updateSidebar(); renderMessages();
+            }, e => console.error(e));
         }
 
-        function switchTab(tab) {
-            currentTab = tab;
-            [D.tabRooms, D.tabUsers, D.tabAdmin].forEach(el => el.className = "flex-1 py-2 text-sm font-bold text-slate-500 dark:text-discord-muted hover:text-slate-800 dark:hover:text-white transition-colors border-b-2 border-transparent");
-            const active = "flex-1 py-2 text-sm font-bold border-b-2 transition-colors ";
-            if (tab === "rooms") D.tabRooms.className = active + "text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400";
-            else if (tab === "users") D.tabUsers.className = active + "text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400";
-            else if (tab === "admin" && isAdmin) D.tabAdmin.className = active + "text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400";
+        // --- サイドバー UI (名簿対応) ---
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                document.querySelectorAll(".tab-btn").forEach(b => {
+                    b.classList.remove("text-blue-600", "dark:text-blue-400", "border-b-2", "border-blue-600", "dark:border-blue-400");
+                    b.classList.add("text-slate-400");
+                });
+                const t = e.target;
+                t.classList.remove("text-slate-400");
+                t.classList.add("text-blue-600", "dark:text-blue-400", "border-b-2", "border-blue-600", "dark:border-blue-400");
+                currentTab = t.dataset.tab;
+                document.getElementById("createGroupContainer").style.display = currentTab === "rooms" ? "block" : "none";
+                updateSidebar();
+            });
+        });
+
+        document.getElementById("sidebarSearch").addEventListener("input", (e) => {
+            searchQuerySidebar = e.target.value.trim().toLowerCase();
             updateSidebar();
-        }
-        D.tabRooms.addEventListener("click", () => switchTab("rooms"));
-        D.tabUsers.addEventListener("click", () => switchTab("users"));
-        D.tabAdmin.addEventListener("click", () => switchTab("admin"));
-        D.sidebarSearch.addEventListener("input", e => { searchQuerySidebar = e.target.value.trim().toLowerCase(); updateSidebar(); });
+        });
+
+        window.selectRoom = (id, name, type) => {
+            currentRoomId = id; currentRoomName = name; currentRoomType = type;
+            document.getElementById("roomTitle").textContent = name;
+            let icon = "#", sub = "全履歴";
+            if(type==="room") { icon="#"; sub="全員が参加"; }
+            if(type==="group") { icon="👥"; const r = allRooms.find(x=>x.id===id); sub=r?`${r.members?.length||0}人参加`:"グループ"; }
+            if(type==="dm") { icon="💬"; sub="ダイレクトメッセージ"; }
+            if(type==="admin") { icon="🛡️"; sub="全ルームのメッセージログ"; }
+            document.getElementById("roomHeaderIcon").textContent = icon;
+            document.getElementById("roomSubtitle").textContent = sub;
+            updateSidebar(); renderMessages();
+            
+            // モバイル時、チャット画面を表示
+            if(window.innerWidth <= 768) {
+                document.getElementById("sidebar").classList.add("mobile-hidden");
+                document.getElementById("mainArea").classList.remove("mobile-hidden");
+            }
+        };
+
+        document.getElementById("backToListBtn").addEventListener("click", () => {
+            document.getElementById("sidebar").classList.remove("mobile-hidden");
+            document.getElementById("mainArea").classList.add("mobile-hidden");
+        });
 
         function updateSidebar() {
-            if (!currentUser) return;
+            if(!currentUser) return;
+            const list = document.getElementById("sidebarList");
             let html = "";
-            const activeRoomCls = "bg-gradient-to-r from-blue-50 to-blue-100/50 dark:from-discord-hover dark:to-discord-darkest text-blue-800 dark:text-blue-300 shadow-sm border border-blue-200/50 dark:border-transparent";
-            const normalRoomCls = "hover:bg-slate-100 dark:hover:bg-discord-hover border border-transparent";
+            const activeCls = "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-200 dark:border-transparent";
+            const normalCls = "hover:bg-slate-100 dark:hover:bg-discord-hover border border-transparent";
 
             if (currentTab === "rooms") {
-                const globalUnread = allMessages.filter(m => m.roomId === "global" && !m.threadParentId && m.uid !== currentUser.uid && !m.isDeleted && (!m.readBy || !m.readBy.includes(currentUser.uid))).length;
-                html += `<button onclick="selectRoom('global', 'グローバルチャット', 'room')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId === "global" ? activeRoomCls : normalRoomCls}">
-                            <div class="flex items-center gap-3 min-w-0"><div class="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center font-bold text-lg">#</div>
-                            <div class="min-w-0"><div class="font-extrabold text-sm truncate">グローバルチャット</div><div class="text-xs text-slate-500 truncate mt-0.5">全員が参加</div></div></div>
-                            ${globalUnread > 0 ? `<span class="px-2.5 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full">${globalUnread}</span>` : ""}
+                // グローバル
+                const gUnread = allMessages.filter(m=>m.roomId==="global" && m.uid!==currentUser.uid && !m.isDeleted && (!m.readBy||!m.readBy.includes(currentUser.uid))).length;
+                html += `<button onclick="selectRoom('global', 'グローバルチャット', 'room')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId==='global'?activeCls:normalCls}">
+                            <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center font-bold text-lg">#</div>
+                            <div class="font-bold text-sm">グローバル</div></div>
+                            ${gUnread>0 ? `<span class="px-2 py-0.5 bg-blue-600 text-white text-[10px] rounded-full">${gUnread}</span>`:""}
                          </button>`;
                 
-                if (isAdmin) {
-                    html += `<button onclick="selectRoom('admin_all', '全ルーム監視', 'admin')" class="mt-1 w-full flex items-center gap-3 p-3 rounded-2xl transition-all text-left ${currentRoomId === "admin_all" ? "bg-indigo-50 border border-indigo-200" : normalRoomCls}">
-                                <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">🛡️</div>
-                                <div class="min-w-0"><div class="font-extrabold text-sm text-indigo-700">全ルーム監視</div><div class="text-[11px] text-indigo-500">全履歴</div></div>
-                             </button>`;
-                }
-
-                const myGroups = allRooms.filter(r => (Array.isArray(r.members) && r.members.includes(currentUser.uid)) || isAdmin).filter(r => !searchQuerySidebar || (r.name||"").toLowerCase().includes(searchQuerySidebar));
-                if (myGroups.length > 0) {
-                    html += `<div class="mx-2 mt-4 mb-2 flex items-center gap-2 text-xs font-extrabold text-slate-500 pb-1"><span>グループ</span></div>`;
-                    myGroups.forEach(g => {
-                        const unread = allMessages.filter(m => m.roomId === g.id && !m.threadParentId && m.uid !== currentUser.uid && !m.isDeleted && (!m.readBy || !m.readBy.includes(currentUser.uid))).length;
-                        html += `<button onclick="selectRoom(${jsq(g.id)}, ${jsq(g.name)}, 'group')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId === g.id ? activeRoomCls : normalRoomCls}">
-                                    <div class="flex items-center gap-3 min-w-0"><div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">👥</div>
-                                    <div class="min-w-0"><div class="font-extrabold text-sm truncate">${escapeHtml(g.name)}</div><div class="text-xs text-slate-500 truncate mt-0.5">${g.members?.length||0}人</div></div></div>
-                                    ${unread > 0 ? `<span class="px-2.5 py-0.5 bg-emerald-500 text-white text-[10px] rounded-full">${unread}</span>` : ""}
+                // グループ
+                const groups = allRooms.filter(r => (Array.isArray(r.members)&&r.members.includes(currentUser.uid))||isAdmin).filter(r=>!searchQuerySidebar||(r.name||"").toLowerCase().includes(searchQuerySidebar));
+                if(groups.length>0) {
+                    html += `<div class="px-2 mt-4 mb-2 text-xs font-bold text-slate-400">グループ</div>`;
+                    groups.forEach(g => {
+                        const unread = allMessages.filter(m=>m.roomId===g.id && m.uid!==currentUser.uid && !m.isDeleted && (!m.readBy||!m.readBy.includes(currentUser.uid))).length;
+                        html += `<button onclick="selectRoom('${g.id}', '${escapeHtml(g.name)}', 'group')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId===g.id?activeCls:normalCls}">
+                                    <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">👥</div>
+                                    <div class="font-bold text-sm truncate">${escapeHtml(g.name)}</div></div>
+                                    ${unread>0 ? `<span class="px-2 py-0.5 bg-emerald-500 text-white text-[10px] rounded-full">${unread}</span>`:""}
                                  </button>`;
                     });
                 }
-
-                const dmItems = []; const dmIds = new Set();
+                
+                // DM
+                const dmIds = new Set();
                 if (currentRoomId.includes("_") && currentRoomId.includes(currentUser.uid)) dmIds.add(currentRoomId);
                 allMessages.forEach(m => { if (m.roomId && m.roomId.includes("_") && m.roomId.includes(currentUser.uid)) dmIds.add(m.roomId); });
-                dmIds.forEach(dmId => {
-                    const pUid = dmId.split("_").find(id => id !== currentUser.uid); const p = allUsers.find(u => u.uid === pUid); const pName = p?.displayName || "ユーザー";
-                    if (searchQuerySidebar && !pName.toLowerCase().includes(searchQuerySidebar)) return;
-                    const msgs = allMessages.filter(m => m.roomId === dmId && !m.threadParentId); const last = msgs[msgs.length - 1];
+                const dmItems = Array.from(dmIds).map(dmId => {
+                    const pUid = dmId.split("_").find(id => id !== currentUser.uid); const p = allUsers.find(u => u.uid === pUid);
+                    const msgs = allMessages.filter(m => m.roomId === dmId); const last = msgs[msgs.length - 1];
                     const unread = msgs.filter(m => m.uid !== currentUser.uid && !m.isDeleted && (!m.readBy || !m.readBy.includes(currentUser.uid))).length;
-                    dmItems.push({ dmId, partner: p, pName, lastMsg: last, unread, time: last ? getTimestampMillis(last.createdAt) : 0 });
-                });
-                dmItems.sort((a, b) => b.time - a.time);
+                    return { dmId, partner: p, pName: p?.displayName||"不明", last, unread, time: last?getTimestampMillis(last.createdAt):0 };
+                }).filter(i => !searchQuerySidebar || i.pName.toLowerCase().includes(searchQuerySidebar)).sort((a,b)=>b.time-a.time);
 
-                if (dmItems.length > 0) {
-                    html += `<div class="mx-2 mt-4 mb-2 flex items-center gap-2 text-xs font-extrabold text-slate-500 pb-1"><span>DM</span></div>`;
-                    dmItems.forEach(item => {
-                        const pre = item.lastMsg ? (item.lastMsg.isDeleted ? "🚫" : item.lastMsg.text || "添付") : "開始";
-                        html += `<button onclick="selectRoom(${jsq(item.dmId)}, ${jsq(item.pName)}, 'dm')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId === item.dmId ? activeRoomCls : normalRoomCls}">
-                                    <div class="flex items-center gap-3 min-w-0"><div class="relative shrink-0"><img src="${escapeHtml(item.partner?.photoURL || "https://placehold.co/80")}" class="w-11 h-11 rounded-2xl object-cover">
-                                    <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full ${item.partner?.isOnline ? "bg-emerald-500" : "bg-slate-400"} border-2 border-white"></span></div>
-                                    <div class="min-w-0"><div class="font-extrabold text-sm truncate">${escapeHtml(item.pName)}</div><div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(pre)}</div></div></div>
-                                    ${item.unread > 0 ? `<span class="px-2.5 py-0.5 bg-blue-500 text-white text-[10px] rounded-full">${item.unread}</span>` : ""}
+                if(dmItems.length>0) {
+                    html += `<div class="px-2 mt-4 mb-2 text-xs font-bold text-slate-400">ダイレクトメッセージ</div>`;
+                    dmItems.forEach(i => {
+                        html += `<button onclick="selectRoom('${i.dmId}', '${escapeHtml(i.pName)}', 'dm')" class="w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left ${currentRoomId===i.dmId?activeCls:normalCls}">
+                                    <div class="flex items-center gap-3"><img src="${escapeHtml(i.partner?.photoURL||"https://placehold.co/80")}" class="w-10 h-10 rounded-xl object-cover">
+                                    <div class="font-bold text-sm truncate dark:text-gray-200">${escapeHtml(i.pName)}</div></div>
+                                    ${i.unread>0 ? `<span class="px-2 py-0.5 bg-blue-500 text-white text-[10px] rounded-full">${i.unread}</span>`:""}
                                  </button>`;
                     });
                 }
             } else if (currentTab === "users") {
+                // 学校向け 名簿スタイル
                 const me = allUsers.find(u => u.uid === currentUser.uid) || {};
                 const myFriends = Array.isArray(me.friends) ? me.friends : [];
                 const myReqs = Array.isArray(me.friendRequests) ? me.friendRequests : [];
+                const mySentReqs = allUsers.filter(u => Array.isArray(u.friendRequests) && u.friendRequests.includes(currentUser.uid)).map(u => u.uid);
+                const term = searchQuerySidebar;
+                
+                const reqUsers = myReqs.map(uid => allUsers.find(u => u.uid === uid)).filter(u => u && ((u.displayName||"").toLowerCase().includes(term) || (u.email||"").toLowerCase().includes(term)));
+                const friendUsers = myFriends.map(uid => allUsers.find(u => u.uid === uid)).filter(u => u && ((u.displayName||"").toLowerCase().includes(term) || (u.email||"").toLowerCase().includes(term)));
+                const otherUsers = allUsers.filter(u => u.uid !== currentUser.uid && !myFriends.includes(u.uid) && !myReqs.includes(u.uid) && ((u.displayName||"").toLowerCase().includes(term) || (u.email||"").toLowerCase().includes(term)));
 
-                if (searchQuerySidebar) {
-                    const fUsers = allUsers.filter(u => u.uid !== currentUser.uid && (u.displayName||"").toLowerCase().includes(searchQuerySidebar));
-                    fUsers.forEach(u => {
-                        let btn = myFriends.includes(u.uid) ? `<span class="text-[10px] text-emerald-600 bg-emerald-100 px-2 py-1 rounded font-bold">フレンド</span>` :
-                                  myReqs.includes(u.uid) ? `<button onclick="acceptFriend(${jsq(u.uid)})" class="px-2.5 py-1.5 text-[10px] bg-emerald-500 text-white rounded">承認</button>` :
-                                  (u.friendRequests||[]).includes(currentUser.uid) ? `<span class="text-[10px] bg-slate-200 px-2 py-1 rounded">申請済み</span>` :
-                                  `<button onclick="sendFriendRequest(${jsq(u.uid)})" class="px-2.5 py-1.5 text-[10px] bg-blue-500 text-white rounded">申請</button>`;
-                        html += `<div class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100"><img src="${escapeHtml(u.photoURL||"https://placehold.co/80")}" class="w-10 h-10 rounded-xl"><div class="flex-1"><div class="font-bold text-sm">${escapeHtml(u.displayName)}</div></div>${btn}</div>`;
-                    });
-                } else {
-                    if (myReqs.length > 0) {
-                        html += `<div class="px-2 py-2 text-[11px] font-extrabold text-amber-500">申請 (${myReqs.length})</div>`;
-                        myReqs.forEach(uid => {
-                            const u = allUsers.find(x => x.uid === uid); if (!u) return;
-                            html += `<div class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100"><img src="${escapeHtml(u.photoURL||"https://placehold.co/80")}" class="w-10 h-10 rounded-xl"><div class="flex-1"><div class="font-bold text-sm">${escapeHtml(u.displayName)}</div></div>
-                                     <div class="flex gap-1"><button onclick="acceptFriend(${jsq(u.uid)})" class="px-2 py-1 text-[10px] bg-emerald-500 text-white rounded">承認</button><button onclick="rejectFriend(${jsq(u.uid)})" class="px-2 py-1 text-[10px] bg-slate-200 rounded">拒否</button></div></div>`;
-                        });
-                    }
-                    html += `<div class="px-2 py-2 text-[11px] font-extrabold text-slate-400">フレンド (${myFriends.length})</div>`;
-                    myFriends.forEach(uid => {
-                        const u = allUsers.find(x => x.uid === uid); if (!u) return;
-                        html += `<button onclick="selectRoom(${jsq(getDmRoomId(currentUser.uid, u.uid))}, ${jsq(u.displayName)}, 'dm')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100 text-left"><img src="${escapeHtml(u.photoURL||"https://placehold.co/80")}" class="w-11 h-11 rounded-xl"><div class="flex-1"><div class="font-bold text-sm">${escapeHtml(u.displayName)}</div></div>
-                                 <div class="shrink-0 text-slate-400 hover:text-red-500 p-1 rounded hover:bg-red-50" onclick="event.stopPropagation(); removeFriend(${jsq(u.uid)}, ${jsq(u.displayName)})">✕</div></button>`;
+                if(reqUsers.length > 0) {
+                    html += `<div class="px-2 py-2 text-[11px] font-extrabold text-amber-500 mt-2">承認待ち (${reqUsers.length})</div>`;
+                    reqUsers.forEach(u => {
+                        html += `<div class="flex items-center p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl gap-2">
+                                    <img src="${escapeHtml(u.photoURL)}" class="w-8 h-8 rounded-full"><div class="flex-1 min-w-0"><div class="text-sm font-bold truncate dark:text-white">${escapeHtml(u.displayName)}</div></div>
+                                    <div class="flex gap-1"><button onclick="acceptFriend('${u.uid}')" class="px-2 py-1 text-[10px] bg-emerald-500 text-white rounded font-bold">承認</button><button onclick="rejectFriend('${u.uid}')" class="px-2 py-1 text-[10px] bg-slate-300 text-slate-700 rounded font-bold">拒否</button></div>
+                                 </div>`;
                     });
                 }
+
+                if(friendUsers.length > 0) {
+                    html += `<div class="px-2 py-2 text-[11px] font-extrabold text-emerald-500 mt-2">フレンド (${friendUsers.length})</div>`;
+                    friendUsers.forEach(u => {
+                        html += `<button onclick="selectRoom('${getDmRoomId(currentUser.uid, u.uid)}', '${escapeHtml(u.displayName)}', 'dm')" class="w-full flex items-center p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl gap-2 text-left group">
+                                    <img src="${escapeHtml(u.photoURL)}" class="w-8 h-8 rounded-full"><div class="flex-1 min-w-0"><div class="text-sm font-bold truncate dark:text-white">${escapeHtml(u.displayName)}</div></div>
+                                    <div class="hidden group-hover:block px-2 text-red-500 font-bold" onclick="event.stopPropagation(); removeFriend('${u.uid}')">✕</div>
+                                 </button>`;
+                    });
+                }
+
+                html += `<div class="px-2 py-2 mt-3 text-[11px] font-extrabold text-blue-500 border-t border-slate-200 dark:border-discord-darkest pt-3">学校のユーザー名簿</div>`;
+                if(otherUsers.length > 0) {
+                    otherUsers.forEach(u => {
+                        const isSent = mySentReqs.includes(u.uid);
+                        const btn = isSent ? `<span class="px-2 py-1 text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-500 rounded font-bold">申請済み</span>`
+                                           : `<button onclick="sendFriendRequest('${u.uid}')" class="px-2 py-1 text-[10px] bg-blue-500 text-white rounded font-bold">申請する</button>`;
+                        html += `<div class="flex items-center p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl gap-2">
+                                    <img src="${escapeHtml(u.photoURL)}" class="w-8 h-8 rounded-full"><div class="flex-1 min-w-0"><div class="text-sm font-bold truncate dark:text-white">${escapeHtml(u.displayName)}</div><div class="text-[9px] text-slate-400 truncate">${escapeHtml(u.email||"")}</div></div>
+                                    <div>${btn}</div>
+                                 </div>`;
+                    });
+                } else {
+                    html += `<div class="text-center text-xs text-slate-400 p-2 font-bold">該当なし</div>`;
+                }
+
             } else if (currentTab === "admin" && isAdmin) {
-                const delMsgs = allMessages.filter(m => m.isDeleted).reverse();
-                html += `<div class="p-2 space-y-4">
-                            <button onclick="selectRoom('admin_all', '監視', 'admin')" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold">全ルーム監視</button>
-                            <div><div class="text-xs font-bold mb-2">取り消し履歴</div><div class="space-y-2 max-h-64 overflow-y-auto">
-                            ${delMsgs.map(m => `<div class="p-2 bg-amber-50 rounded-xl text-xs"><div class="font-bold">${escapeHtml(m.displayName)}</div><div class="truncate">${escapeHtml(m.text||"メディア")}</div><button onclick="hardDeleteMsg(${jsq(m.id)})" class="mt-1 px-2 py-1 bg-red-500 text-white rounded">完全削除</button></div>`).join("")}
-                            </div></div>
-                            <div><div class="text-xs font-bold mb-2">ユーザー管理</div><div class="space-y-2">
-                            ${allUsers.map(u => `<div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl"><div class="text-xs font-bold">${escapeHtml(u.displayName)}</div>
-                                ${u.uid !== currentUser.uid ? `<button onclick="toggleBanUser(${jsq(u.uid)}, ${!!u.isBanned})" class="px-2 py-1 rounded text-[10px] text-white ${u.isBanned?"bg-emerald-500":"bg-red-500"}">${u.isBanned?"解除":"BAN"}</button>` : "自分"}</div>`).join("")}
-                            </div></div></div>`;
+                html += `<button onclick="selectRoom('admin_all', '全ルーム監視', 'admin')" class="w-full flex items-center gap-3 p-3 rounded-xl transition-all text-left ${currentRoomId==='admin_all'?'bg-indigo-50 border border-indigo-200':'hover:bg-slate-100'}">
+                            <div class="text-lg">🛡️</div><div class="font-bold text-sm text-indigo-700">全ルーム監視</div>
+                         </button>`;
+                html += `<div class="px-2 mt-4 mb-2 text-xs font-bold text-slate-400">ユーザー管理</div>`;
+                allUsers.forEach(u => {
+                    html += `<div class="flex items-center justify-between p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl">
+                                <div class="text-sm font-bold dark:text-white truncate pr-2">${escapeHtml(u.displayName)}</div>
+                                <button onclick="toggleBan('${u.uid}', ${u.isBanned})" class="px-2 py-1 text-[10px] font-bold rounded ${u.isBanned?'bg-red-500 text-white':'bg-slate-200 text-slate-700'}">${u.isBanned?'BAN中':'正常'}</button>
+                             </div>`;
+                });
+                const groups = allRooms.filter(r => r.id !== "global");
+                if(groups.length>0){
+                    html += `<div class="px-2 mt-4 mb-2 text-xs font-bold text-slate-400">グループ管理 (強制削除)</div>`;
+                    groups.forEach(g => {
+                        html += `<div class="flex items-center justify-between p-2 hover:bg-slate-100 dark:hover:bg-discord-hover rounded-xl">
+                                    <div class="text-sm font-bold dark:text-white truncate pr-2">${escapeHtml(g.name)}</div>
+                                    <button onclick="forceDeleteGroup('${g.id}')" class="px-2 py-1 text-[10px] font-bold rounded bg-red-600 text-white">削除</button>
+                                 </div>`;
+                    });
+                }
             }
-            D.sidebarContent.innerHTML = html;
+            list.innerHTML = html;
         }
 
-        window.selectRoom = function(roomId, title, type = "room") {
-            currentRoomId = roomId; forceScrollToBottom = true; D.roomTitle.textContent = title; D.btnRoomSettings.classList.add("hidden");
-            if (roomId === "global") { D.roomIcon.textContent = "#"; D.roomSubtitle.textContent = "全員"; }
-            else if (roomId === "admin_all") { D.roomIcon.textContent = "🛡️"; D.roomSubtitle.textContent = "監視"; }
-            else if (type === "group") { D.roomIcon.textContent = "👥"; D.roomSubtitle.textContent = "グループ"; D.btnRoomSettings.classList.remove("hidden"); }
-            else { D.roomIcon.textContent = "💬"; D.roomSubtitle.textContent = "DM"; }
-            closeSidebarMobile(); updateSidebar(); renderPinnedMessages(); renderMessages(); updateTypingIndicatorUI();
+        // --- フレンド機能・グループ機能 ---
+        window.sendFriendRequest = async (uid) => {
+            const r = doc(db, 'artifacts', appId, 'public', 'data', 'users', uid);
+            const snap = await getDoc(r);
+            if(snap.exists()) {
+                const reqs = snap.data().friendRequests || [];
+                if(!reqs.includes(currentUser.uid)) { reqs.push(currentUser.uid); await updateDoc(r, { friendRequests: reqs }); }
+            }
+        };
+        window.acceptFriend = async (uid) => {
+            const myRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+            const pRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', uid);
+            const mySnap = await getDoc(myRef); const pSnap = await getDoc(pRef);
+            if(mySnap.exists() && pSnap.exists()) {
+                let myReqs = mySnap.data().friendRequests || []; myReqs = myReqs.filter(id => id !== uid);
+                let myFriends = mySnap.data().friends || []; if(!myFriends.includes(uid)) myFriends.push(uid);
+                let pFriends = pSnap.data().friends || []; if(!pFriends.includes(currentUser.uid)) pFriends.push(currentUser.uid);
+                await updateDoc(myRef, { friendRequests: myReqs, friends: myFriends });
+                await updateDoc(pRef, { friends: pFriends });
+            }
+        };
+        window.rejectFriend = async (uid) => {
+            const myRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+            const mySnap = await getDoc(myRef);
+            if(mySnap.exists()) {
+                let myReqs = mySnap.data().friendRequests || []; myReqs = myReqs.filter(id => id !== uid);
+                await updateDoc(myRef, { friendRequests: myReqs });
+            }
+        };
+        window.removeFriend = async (uid) => {
+            if(!(await showConfirm("フレンドを解除しますか？"))) return;
+            const myRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+            const pRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', uid);
+            const mySnap = await getDoc(myRef); const pSnap = await getDoc(pRef);
+            if(mySnap.exists() && pSnap.exists()) {
+                let myFriends = mySnap.data().friends || []; myFriends = myFriends.filter(id => id !== uid);
+                let pFriends = pSnap.data().friends || []; pFriends = pFriends.filter(id => id !== currentUser.uid);
+                await updateDoc(myRef, { friends: myFriends }); await updateDoc(pRef, { friends: pFriends });
+                if(currentRoomId === getDmRoomId(currentUser.uid, uid)) selectRoom("global", "グローバルチャット", "room");
+            }
+        };
+        window.submitCreateGroup = async () => {
+            const name = document.getElementById("groupNameInput").value.trim();
+            if(!name) return showToast("グループ名を入力してください");
+            const cbs = document.querySelectorAll('.group-member-cb:checked');
+            const members = [currentUser.uid]; cbs.forEach(cb => members.push(cb.value));
+            const rRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'rooms'));
+            await setDoc(rRef, { name, members, createdAt: serverTimestamp() });
+            closeModal('createGroupModal'); selectRoom(rRef.id, name, "group");
         };
 
-        window.openLightbox = function(src) { D.lightboxImg.src = src; D.modalLightbox.classList.remove("hidden"); };
-        D.btnCloseLightbox.addEventListener("click", () => D.modalLightbox.classList.add("hidden"));
-
-        window.toggleBanUser = async function(uid, isBanned) {
-            if (!isAdmin || !await showConfirmModal(isBanned?"BAN解除":"BAN", "実行しますか？", isBanned?"解除":"BAN", isBanned?"bg-emerald-600":"bg-red-600")) return;
-            try { await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { isBanned: !isBanned }); showToast("完了", "success"); } catch(e){}
-        };
-
-        function renderPinnedMessages() {
-            const pinned = allMessages.filter(m => m.isPinned && !m.isDeleted && !m.threadParentId && (currentRoomId === "admin_all" || m.roomId === currentRoomId));
-            if (pinned.length === 0) return D.pinnedArea.classList.add("hidden");
-            const last = pinned[pinned.length - 1];
-            D.pinnedArea.classList.remove("hidden");
-            D.pinnedArea.innerHTML = `<div class="truncate"><span class="font-bold">📌 ${escapeHtml(last.displayName)}:</span> ${escapeHtml(last.text||"添付")}</div>
-                                      <button onclick="togglePin(${jsq(last.id)}, true)" class="px-2 py-1 bg-amber-200 rounded">解除</button>`;
-        }
-
+        // --- メッセージ機能 ---
         function renderMessages() {
-            if (!currentUser) return;
-            const isNearBottom = D.chatMessages.scrollHeight - D.chatMessages.scrollTop - D.chatMessages.clientHeight < 140;
-            const msgs = allMessages.filter(m => !m.threadParentId && (currentRoomId === "admin_all" || m.roomId === currentRoomId || m.isSystem));
-            const filtered = searchQueryChat ? msgs.filter(m => (m.text||"").toLowerCase().includes(searchQueryChat) || (m.displayName||"").toLowerCase().includes(searchQueryChat)) : msgs;
+            if(!currentUser) return;
+            const list = document.getElementById("messagesList");
+            const isScrolledToBottom = list.scrollHeight - list.clientHeight <= list.scrollTop + 50;
 
-            let html = ""; let lastDate = "";
-            filtered.forEach(m => {
-                const ds = formatDateLabel(m.createdAt);
-                if (ds !== lastDate) { html += `<div class="text-center my-4 text-xs font-bold text-slate-400">${ds}</div>`; lastDate = ds; }
-                if (m.isSystem) {
-                    html += `<div class="my-4 mx-auto max-w-[90%] bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
-                                <div class="text-red-500 font-bold">📢 運営お知らせ</div><div class="mt-2 font-medium">${formatMessageText(m.text||"")}</div>
-                                ${isAdmin ? `<button onclick="hardDeleteMsg(${jsq(m.id)})" class="mt-2 text-xs text-red-500">完全削除</button>` : ""}
-                             </div>`; return;
-                }
-
-                const isMine = m.uid === currentUser.uid; const time = formatTime(m.createdAt);
-                let media = "";
-                if (m.imageUrl) media += `<img src="${escapeHtml(m.imageUrl)}" onclick="openLightbox(${jsq(m.imageUrl)})" class="mt-2 max-h-60 rounded-xl cursor-zoom-in">`;
-                if (m.audioUrl) media += `<audio controls src="${escapeHtml(m.audioUrl)}" class="mt-2 h-10"></audio>`;
-                if (m.fileUrl) media += `<a href="${escapeHtml(m.fileUrl)}" target="_blank" class="mt-2 block bg-black/5 p-2 rounded-xl text-sm">📎 ${escapeHtml(m.fileName||"ファイル")}</a>`;
-                if (m.poll && Array.isArray(m.poll.options)) {
-                    const total = m.poll.options.reduce((s,o)=>s+(o.votes?.length||0), 0);
-                    media += `<div class="mt-2 p-3 bg-white/50 rounded-xl border border-slate-200 font-bold text-sm">📊 ${escapeHtml(m.poll.question)}<div class="space-y-1 mt-2">
-                              ${m.poll.options.map((o,i)=>`<button onclick="votePoll(${jsq(m.id)},${i})" class="w-full text-left p-2 rounded-lg border text-xs relative ${o.votes?.includes(currentUser.uid)?"border-blue-500 bg-blue-50":"bg-white"}"><div class="absolute inset-y-0 left-0 bg-blue-100" style="width:${total?Math.round((o.votes?.length||0)/total*100):0}%"></div><span class="relative z-10">${escapeHtml(o.text)} (${o.votes?.length||0})</span></button>`).join("")}</div></div>`;
-                }
-
-                if (m.isDeleted) {
-                    html += `<div class="flex flex-col ${isMine && currentRoomId !== "admin_all" ? "items-end" : "items-start"} my-2"><div class="text-[11px] text-slate-400 px-1">${escapeHtml(m.displayName)}</div><div class="px-4 py-2 bg-slate-200/50 rounded-xl text-xs italic text-slate-500 border border-slate-300">🚫 送信取り消し${isAdmin?`<br><button onclick="hardDeleteMsg(${jsq(m.id)})" class="text-red-500 mt-1">完全削除</button>`:""}</div></div>`; return;
-                }
-
-                const reply = m.replyTo ? `<div class="mb-2 p-2 bg-black/10 border-l-4 border-current text-xs truncate font-bold">返信: ${escapeHtml(m.replyTo.text)}</div>` : "";
-                let reacts = ""; if (m.reactions) Object.entries(m.reactions).forEach(([e,uids])=>{ if(uids?.length>0) reacts += `<button onclick="addReaction(${jsq(m.id)},'${e}')" class="px-2 py-0.5 bg-white border border-slate-200 rounded-xl text-xs font-bold shadow-sm">${e} ${uids.length}</button>`; });
-                const threadRep = allMessages.filter(tm => tm.threadParentId === m.id && !tm.isDeleted).length;
-                const threadBtn = threadRep > 0 ? `<button onclick="openThread(${jsq(m.id)})" class="mt-1 text-xs text-indigo-600 bg-indigo-50 px-2 py-1 rounded font-bold border border-indigo-100">💬 ${threadRep}件の返信</button>` : "";
-                const readCnt = (m.readBy||[]).filter(id=>id!==m.uid).length;
-                const readBadge = isMine && readCnt > 0 ? `<span class="text-blue-500 font-bold">既読${currentRoomId.includes("_")?"":" "+readCnt}</span>` : "";
-
-                const menu = `<div class="hidden group-hover:flex items-center gap-1 mt-1 bg-white border shadow-sm rounded-xl p-1 z-10">
-                                <button onclick="addReaction(${jsq(m.id)},'👍')" class="px-1.5 hover:bg-slate-100 rounded">👍</button>
-                                <button onclick="setReply(${jsq(m.id)},${jsq(m.displayName)},${jsq(m.text||"添付")})" class="px-1.5 hover:bg-slate-100 rounded text-slate-400">↩️</button>
-                                <button onclick="openThread(${jsq(m.id)})" class="px-1.5 hover:bg-slate-100 rounded text-slate-400">💬</button>
-                                <button onclick="togglePin(${jsq(m.id)},${!!m.isPinned})" class="px-1.5 hover:bg-slate-100 rounded text-slate-400">📌</button>
-                                ${(isMine||isAdmin)?`<button onclick="deleteMsg(${jsq(m.id)})" class="px-1.5 hover:bg-slate-100 rounded text-amber-500">🚫</button>`:""}
-                              </div>`;
-
-                if (isMine && currentRoomId !== "admin_all") {
-                    html += `<div class="group flex items-end justify-end mb-3 animate-msg"><div class="flex flex-col items-end max-w-[85%] sm:max-w-[70%]">
-                                <div class="bg-blue-600 text-white rounded-[1.2rem] rounded-br-sm px-4 py-3 shadow-md font-medium break-words">${reply}${m.text?`<div>${formatMessageText(m.text)}</div>`:""}${media}</div>
-                                ${menu}<div class="flex flex-wrap gap-1 mt-1 justify-end">${reacts}</div>
-                                <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400">${m.isEdited?"(編集済)":""} ${readBadge} <span>${time}</span></div>${threadBtn}
-                             </div></div>`;
-                } else {
-                    html += `<div class="group flex items-start gap-2 mb-3 animate-msg"><img src="${escapeHtml(m.photoURL||"https://placehold.co/80")}" class="w-10 h-10 rounded-xl mt-0.5 shadow-sm"><div class="flex flex-col items-start max-w-[85%] sm:max-w-[70%]">
-                                <div class="text-xs font-bold mb-1 px-1">${escapeHtml(m.displayName)}</div>
-                                <div class="bg-white border border-slate-200 text-slate-800 rounded-[1.2rem] rounded-tl-sm px-4 py-3 shadow-sm font-medium break-words">${reply}${m.text?`<div>${formatMessageText(m.text)}</div>`:""}${media}</div>
-                                ${menu}<div class="flex flex-wrap gap-1 mt-1">${reacts}</div>
-                                <div class="flex gap-1.5 mt-1 text-[10px] text-slate-400"><span>${time}</span></div>${threadBtn}
-                             </div></div>`;
-                }
+            let msgs = allMessages;
+            if (currentRoomId !== "admin_all") msgs = msgs.filter(m => m.roomId === currentRoomId);
+            
+            // 既読処理
+            const unreadMsgs = msgs.filter(m => m.uid !== currentUser.uid && (!m.readBy || !m.readBy.includes(currentUser.uid)));
+            unreadMsgs.forEach(m => {
+                const readBy = m.readBy || []; readBy.push(currentUser.uid);
+                updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', m.id), { readBy }).catch(()=>{});
             });
 
-            if (filtered.length === 0) html = `<div class="text-center text-slate-400 py-20 font-bold">まだメッセージがありません</div>`;
-            D.chatMessages.innerHTML = html;
-            if (forceScrollToBottom || isNearBottom) { D.chatMessages.scrollTop = D.chatMessages.scrollHeight; forceScrollToBottom = false; }
-        }
+            const pinned = msgs.filter(m => m.isPinned && !m.isDeleted);
+            const pinArea = document.getElementById("pinnedMessagesArea");
+            if(pinned.length>0 && currentRoomId !== "admin_all") {
+                pinArea.classList.remove("hidden"); pinArea.classList.add("flex");
+                let phtml = "";
+                pinned.forEach(p => {
+                    phtml += `<div class="flex items-center justify-between bg-white/50 dark:bg-black/20 p-1.5 rounded text-xs">
+                                <div class="truncate font-bold text-amber-800 dark:text-amber-500">📌 ${escapeHtml(p.text || "添付ファイル")}</div>
+                                <button onclick="togglePin('${p.id}', true)" class="text-amber-600 hover:text-red-500 px-1">解除</button>
+                              </div>`;
+                });
+                pinArea.innerHTML = phtml;
+            } else { pinArea.classList.add("hidden"); pinArea.classList.remove("flex"); }
 
-        function updateTypingIndicatorUI() {
-            if (!currentUser || currentRoomId === "admin_all") return D.typingIndicator.classList.add("hidden");
-            const typing = allUsers.filter(u => u.uid !== currentUser.uid && u.typingIn === currentRoomId && Date.now() - (u.typingUpdatedAt||0) < 6000);
-            D.typingIndicator.classList.toggle("hidden", typing.length === 0);
-            if (typing.length > 0) D.typingIndicator.textContent = `${typing.map(u=>u.displayName).join(", ")} が入力中...`;
-        }
-        setInterval(() => { if (currentUser) updateTypingIndicatorUI(); }, 2000);
-
-        function updateSendButtonState() { D.btnSend.disabled = !(D.msgInput.value.trim().length > 0 || pendingFile); }
-        D.msgInput.addEventListener("input", () => {
-            D.msgInput.style.height = "auto"; D.msgInput.style.height = Math.min(D.msgInput.scrollHeight, 128) + "px"; updateSendButtonState();
-            if (currentUser) { updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: currentRoomId, typingUpdatedAt: Date.now() }).catch(()=>{}); clearTimeout(typingTimeout); typingTimeout = setTimeout(() => updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: "" }), 4000); }
-        });
-        D.msgInput.addEventListener("keydown", (e) => { if (!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.innerWidth<768) && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!D.btnSend.disabled) D.chatForm.dispatchEvent(new Event("submit")); } });
-
-        D.imageInput.addEventListener("change", async (e) => {
-            const file = e.target.files?.[0]; if (!file) return;
-            if (file.type.startsWith("image/")) {
-                try { const cmp = await compressImage(file, 1280, 0.8); pendingFile = new File([cmp], file.name, { type: "image/jpeg" }); D.imagePreviewImg.src = URL.createObjectURL(pendingFile); D.imagePreviewImg.classList.remove("hidden"); }
-                catch { pendingFile = file; D.imagePreviewImg.src = URL.createObjectURL(file); D.imagePreviewImg.classList.remove("hidden"); }
-                D.audioPreviewPlayer.classList.add("hidden"); D.imagePreviewText.textContent = file.name;
-            } else { pendingFile = file; D.imagePreviewImg.classList.add("hidden"); D.audioPreviewPlayer.classList.add("hidden"); D.imagePreviewText.textContent = file.name; }
-            D.imagePreview.classList.remove("hidden"); updateSendButtonState(); D.imageInput.value = "";
-        });
-        D.cancelImageBtn.addEventListener("click", () => { pendingFile = null; D.imagePreview.classList.add("hidden"); updateSendButtonState(); });
-
-        D.btnRecord.addEventListener("click", async () => {
-            if (!isRecording) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    const mime = ["audio/webm","audio/mp4"].find(t => MediaRecorder.isTypeSupported(t)) || "";
-                    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); audioChunks = [];
-                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                    mediaRecorder.onstop = () => {
-                        stream.getTracks().forEach(t => t.stop());
-                        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-                        pendingFile = new File([blob], `voice.webm`, { type: blob.type });
-                        D.imagePreviewImg.classList.add("hidden"); D.audioPreviewPlayer.src = URL.createObjectURL(blob); D.audioPreviewPlayer.classList.remove("hidden"); D.imagePreviewText.textContent = "🎙️ 音声"; D.imagePreview.classList.remove("hidden"); updateSendButtonState();
-                    };
-                    mediaRecorder.start(); isRecording = true; D.btnRecord.classList.add("text-red-500", "bg-red-100", "recording-pulse"); showToast("録音中...", "warning");
-                } catch (e) { showToast("マイク不可", "error"); }
-            } else { if (mediaRecorder) mediaRecorder.stop(); isRecording = false; D.btnRecord.classList.remove("text-red-500", "bg-red-100", "recording-pulse"); }
-        });
-
-        D.chatForm.addEventListener("submit", async (e) => {
-            e.preventDefault(); if (!currentUser) return;
-            const text = D.msgInput.value.trim(); if (!text && !pendingFile) return;
-            const me = allUsers.find(u => u.uid === currentUser.uid) || {};
-            const isSys = isAdmin && D.broadcastCheckbox.checked; D.btnSend.disabled = true;
-            let imageUrl = "", fileUrl = "", fileName = "", audioUrl = "";
-
-            try {
-                if (pendingFile) {
-                    showToast("送信準備中...", "info");
-                    const isImg = pendingFile.type.startsWith("image/"), isAud = pendingFile.type.startsWith("audio/");
-                    try {
-                        const sRef = ref(storage, `${FIRESTORE_PATH}/${isImg?"images":isAud?"audios":"files"}/${Date.now()}_${pendingFile.name}`);
-                        await uploadBytesResumable(sRef, pendingFile); const url = await getDownloadURL(sRef);
-                        if (isImg) imageUrl = url; else if (isAud) audioUrl = url; else { fileUrl = url; fileName = pendingFile.name; }
-                    } catch {
-                        if (isImg) { const mini = await compressImage(pendingFile, 640, 0.6); imageUrl = await new Promise(r => { const fr = new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(mini); }); }
-                        else if (isAud && pendingFile.size < 750000) audioUrl = await new Promise(r => { const fr = new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(pendingFile); });
+            let html = "";
+            msgs.forEach(msg => {
+                const u = allUsers.find(x => x.uid === msg.uid) || { displayName: "不明", photoURL: "https://placehold.co/80" };
+                const isOwn = msg.uid === currentUser.uid;
+                const time = formatDate(msg.createdAt);
+                
+                // --- メッセージコンテンツ構築 ---
+                let contentHtml = "";
+                if (msg.isDeleted) {
+                    if (isAdmin) {
+                        contentHtml = `
+                        <div class="deleted-admin p-2 rounded-lg text-xs">
+                            <div class="font-bold text-red-600 mb-1">🚫 送信取り消し</div>
+                            <div class="text-slate-700 dark:text-gray-300 line-through">${escapeHtml(msg.text)}</div>
+                            ${msg.imageUrl ? `<img src="${escapeHtml(msg.imageUrl)}" class="h-10 opacity-50 mt-1">` : ""}
+                            <div class="mt-2"><button onclick="forceDeleteMessage('${msg.id}')" class="text-[10px] bg-red-600 text-white px-2 py-1 rounded">完全削除</button></div>
+                        </div>`;
+                    } else {
+                        contentHtml = `<div class="italic text-slate-400 dark:text-slate-500 text-xs flex items-center gap-1"><span class="text-red-500">🚫</span> 送信を取り消しました</div>`;
                     }
+                } else {
+                    if (msg.replyTo) {
+                        const rMsg = allMessages.find(x => x.id === msg.replyTo.id);
+                        contentHtml += `<div class="text-[10px] text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1 border-l-2 border-slate-300 pl-2">
+                            <span>↩️</span> <span class="font-bold">${escapeHtml(msg.replyTo.name)}</span>: <span class="truncate max-w-[200px]">${escapeHtml(rMsg&&!rMsg.isDeleted ? rMsg.text||"添付" : "削除済")}</span>
+                        </div>`;
+                    }
+                    if (msg.text) contentHtml += `<div class="text-sm text-slate-800 dark:text-gray-200 whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>`;
+                    if (msg.imageUrl) contentHtml += `<img src="${escapeHtml(msg.imageUrl)}" class="mt-2 max-w-full h-auto max-h-60 rounded-xl cursor-pointer hover:opacity-90 shadow-sm" onclick="openLightbox('${escapeHtml(msg.imageUrl)}')">`;
+                    if (msg.poll) contentHtml += renderPoll(msg.poll, msg.id, isOwn);
                 }
-                await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: currentRoomId === "admin_all" ? "global" : currentRoomId, text, uid: currentUser.uid, displayName: me.displayName || "ユーザー", photoURL: me.photoURL || "", createdAt: serverTimestamp(), isSystem: isSys, imageUrl, audioUrl, fileUrl, fileName, replyTo: replyingTo, readBy: [] });
-                forceScrollToBottom = true; D.msgInput.value = ""; D.msgInput.style.height = "auto";
-                if (isSys) D.broadcastCheckbox.checked = false; D.cancelReplyBtn.click(); D.cancelImageBtn.click();
-                updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: "" }).catch(()=>{});
-            } catch (err) { showToast("送信失敗", "error"); } finally { updateSendButtonState(); }
+
+                // --- リアクション表示 ---
+                let reactionsHtml = "";
+                if(msg.reactions && !msg.isDeleted) {
+                    const counts = {}; msg.reactions.forEach(r => { counts[r] = (counts[r]||0)+1; });
+                    reactionsHtml = `<div class="flex flex-wrap gap-1 mt-1">`;
+                    Object.keys(counts).forEach(r => {
+                        reactionsHtml += `<button onclick="addReaction('${msg.id}', '${r}')" class="px-1.5 py-0.5 bg-slate-100 dark:bg-discord-hover hover:bg-slate-200 rounded-lg text-xs border border-slate-200 dark:border-slate-700">${r} <span class="font-bold text-slate-500">${counts[r]}</span></button>`;
+                    });
+                    reactionsHtml += `</div>`;
+                }
+
+                // --- ツールバー (ホバー時) ---
+                let toolsHtml = "";
+                if (!msg.isDeleted) {
+                    toolsHtml = `<div class="hidden group-hover:flex items-center gap-0.5 absolute ${isOwn ? '-left-2 -translate-x-full' : '-right-2 translate-x-full'} top-0 bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm p-0.5 z-10">
+                        <div class="relative group/btn"><button onclick="addReaction('${msg.id}', '👍')" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-500 text-xs">👍</button><div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover/btn:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">いいね</div></div>
+                        <div class="relative group/btn"><button onclick="setReply(${escapeHtml(jsq(msg.id))}, ${escapeHtml(jsq(u.displayName))}, ${escapeHtml(jsq(msg.text||"添付"))})" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-500 text-xs">↩️</button><div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover/btn:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">返信</div></div>
+                        <div class="relative group/btn"><button onclick="togglePin('${msg.id}', ${msg.isPinned})" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-500 text-xs">📌</button><div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover/btn:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">ピン留め</div></div>
+                        ${(isOwn || isAdmin) ? `<div class="relative group/btn"><button onclick="deleteMessage('${msg.id}')" class="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/30 rounded text-red-500 text-xs">🚫</button><div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover/btn:block bg-slate-800 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap">送信取消</div></div>` : ""}
+                    </div>`;
+                }
+
+                // メッセージ全体のレイアウト
+                if (currentRoomId === "admin_all") {
+                    const r = allRooms.find(x=>x.id===msg.roomId); const rName = r?r.name:(msg.roomId==="global"?"グローバル":"DM");
+                    html += `<div class="flex gap-3 text-xs border-b border-slate-100 dark:border-discord-darkest pb-2">
+                                <span class="text-slate-400 font-bold shrink-0">${time}</span>
+                                <span class="bg-indigo-100 text-indigo-700 px-1 rounded font-bold shrink-0">${escapeHtml(rName)}</span>
+                                <span class="font-bold dark:text-white shrink-0">${escapeHtml(u.displayName)}:</span>
+                                <div class="flex-1 min-w-0 break-words">${contentHtml}</div>
+                             </div>`;
+                } else {
+                    html += `
+                    <div class="flex flex-col ${isOwn ? 'items-end' : 'items-start'} group relative mb-4">
+                        <div class="flex items-end gap-2 max-w-[85%] ${isOwn ? 'flex-row-reverse' : 'flex-row'}">
+                            <img src="${escapeHtml(u.photoURL)}" class="w-8 h-8 rounded-full object-cover shrink-0 mb-1">
+                            <div class="flex flex-col ${isOwn ? 'items-end' : 'items-start'} relative">
+                                <div class="text-[10px] text-slate-400 mb-1 mx-1 font-bold">${escapeHtml(u.displayName)} <span class="font-normal opacity-70 ml-1">${time}</span></div>
+                                <div class="relative group ${isOwn ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-900 rounded-2xl rounded-br-sm' : 'bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 rounded-2xl rounded-bl-sm'} p-3 shadow-sm">
+                                    ${contentHtml}
+                                    ${toolsHtml}
+                                </div>
+                                ${reactionsHtml}
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            });
+            
+            if(html === "") html = `<div class="text-center text-slate-400 font-bold text-xs mt-10">メッセージはまだありません</div>`;
+            list.innerHTML = html;
+            if(isScrolledToBottom) list.scrollTop = list.scrollHeight;
+        }
+
+        // --- 送信ロジック ---
+        async function sendMessage(text, imgBase64=null, fileName=null) {
+            if(!text.trim() && !imgBase64) return;
+            const data = {
+                uid: currentUser.uid, roomId: currentRoomId, text: text.trim(),
+                createdAt: serverTimestamp(), isSystem: false, isDeleted: false,
+                readBy: [currentUser.uid], reactions: []
+            };
+            if(imgBase64) data.imageUrl = imgBase64;
+            if(replyingToId) data.replyTo = replyingToId;
+            
+            try {
+                await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'messages')), data);
+                document.getElementById('messageInput').value = "";
+                cancelReply();
+                setTimeout(() => { const l = document.getElementById("messagesList"); l.scrollTop = l.scrollHeight; }, 100);
+            } catch(e) { showToast("送信エラーが発生しました"); console.error(e); }
+        }
+
+        document.getElementById("messageForm").addEventListener("submit", (e) => {
+            e.preventDefault(); sendMessage(document.getElementById('messageInput').value);
+        });
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(this.value); }
         });
 
-        window.addReaction = async function(id, emoji) { if(currentUser) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { [`reactions.${emoji}`]: allMessages.find(m=>m.id===id)?.reactions?.[emoji]?.includes(currentUser.uid) ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid) }); }catch(e){} };
-        window.setReply = function(id, name, text) { replyingTo = { id, displayName: name, text }; D.replyTargetName.textContent = name; D.replyTargetText.textContent = text; D.replyPreview.classList.remove("hidden"); D.msgInput.focus(); };
-        D.cancelReplyBtn.addEventListener("click", () => { replyingTo = null; D.replyPreview.classList.add("hidden"); });
-        window.togglePin = async function(id, isPinned) { try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { isPinned: !isPinned }); }catch(e){} };
-        window.deleteMsg = async function(id) { if(await showConfirmModal("取り消し", "実行しますか？", "取り消す")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, id), { isDeleted: true }); }catch(e){} };
-        window.hardDeleteMsg = async function(id) { if(isAdmin && await showConfirmModal("完全削除", "実行しますか？", "完全削除")) try{ await deleteDoc(doc(db, `${FIRESTORE_PATH}/messages`, id)); }catch(e){} };
-
-        D.btnChatSearch.addEventListener("click", () => { D.chatSearchBar.classList.toggle("hidden"); if(!D.chatSearchBar.classList.contains("hidden")) D.chatSearchInput.focus(); else { searchQueryChat = ""; renderMessages(); } });
-        D.btnCloseChatSearch.addEventListener("click", () => { D.chatSearchBar.classList.add("hidden"); searchQueryChat = ""; D.chatSearchInput.value = ""; renderMessages(); });
-        D.chatSearchInput.addEventListener("input", e => { searchQueryChat = e.target.value.trim().toLowerCase(); renderMessages(); });
-
-        D.btnInvite.addEventListener("click", () => { D.inviteEmailInput.value = ""; D.modalInvite.classList.remove("hidden"); setTimeout(()=>D.inviteEmailInput.focus(),100); });
-        D.btnCloseInvite.addEventListener("click", () => D.modalInvite.classList.add("hidden"));
-        D.btnSendInvite.addEventListener("click", () => {
-            const email = D.inviteEmailInput.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("正しいメールアドレスを入力", "warning");
-            window.location.href = `mailto:${email}?subject=${encodeURIComponent("Nexus Chat Proへの招待")}&body=${encodeURIComponent(`チャットに参加！\n${window.location.href}`)}`;
-            D.modalInvite.classList.add("hidden"); showToast("メールアプリを起動しました", "info");
+        // ファイルアップロード (Fallback: Base64, max 750KB)
+        document.getElementById('fileUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if(!file) return;
+            if(file.size > 750 * 1024) { showToast("ファイルが大きすぎます。750KB以下のファイルを選択してください。(Storage未設定のため)"); this.value=""; return; }
+            const reader = new FileReader();
+            reader.onload = (evt) => { sendMessage("", evt.target.result, file.name); };
+            reader.readAsDataURL(file);
+            this.value = "";
         });
 
-        D.btnEditProfile.addEventListener("click", () => { const me = allUsers.find(u=>u.uid===currentUser?.uid)||{}; D.editProfileName.value=me.displayName||""; D.editProfileAvatar.value=me.photoURL||""; D.editProfileStatus.value=me.status||"online"; D.editProfileBio.value=me.bio||""; D.modalProfile.classList.remove("hidden"); });
-        D.btnCloseProfile.addEventListener("click", () => D.modalProfile.classList.add("hidden"));
-        D.btnSaveProfile.addEventListener("click", async () => { if(!currentUser || !D.editProfileName.value.trim()) return; try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { displayName: D.editProfileName.value.trim(), photoURL: D.editProfileAvatar.value.trim()||"https://placehold.co/100", status: D.editProfileStatus.value, bio: D.editProfileBio.value.trim() }); D.modalProfile.classList.add("hidden"); showToast("更新完了", "success"); }catch(e){} });
+        // --- メッセージアクション ---
+        window.setReply = (msgId, name, text) => {
+            replyingToId = { id: msgId, name, text };
+            document.getElementById("replyingToName").textContent = name;
+            document.getElementById("replyingToText").textContent = text;
+            document.getElementById("replyingToIndicator").classList.remove("hidden");
+            document.getElementById("messageInput").focus();
+        };
+        window.cancelReply = () => { replyingToId = null; document.getElementById("replyingToIndicator").classList.add("hidden"); };
+        window.deleteMessage = async (id) => { if(await showConfirm("送信を取り消しますか？")) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', id), { isDeleted: true }); };
+        window.addReaction = async (id, emoji) => {
+            const msg = allMessages.find(m => m.id === id); if(!msg) return;
+            const r = msg.reactions || []; r.push(emoji);
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', id), { reactions: r });
+        };
+        window.togglePin = async (id, isPinned) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', id), { isPinned: !isPinned }); };
 
-        D.btnNewGroup.addEventListener("click", () => {
-            D.newGroupName.value = ""; const myFriends = (allUsers.find(u=>u.uid===currentUser?.uid)||{}).friends||[];
-            D.groupMemberList.innerHTML = myFriends.length ? allUsers.filter(u=>myFriends.includes(u.uid)).map(u=>`<label class="flex items-center gap-2 p-2 hover:bg-slate-100 rounded cursor-pointer"><input type="checkbox" value="${u.uid}" class="group-member-cb w-4 h-4"><img src="${escapeHtml(u.photoURL||"https://placehold.co/40")}" class="w-8 h-8 rounded"><span class="text-sm">${escapeHtml(u.displayName)}</span></label>`).join("") : `<div class="p-4 text-xs text-center text-slate-400">フレンドがいません</div>`;
-            D.modalGroup.classList.remove("hidden");
-        });
-        D.btnCloseGroup.addEventListener("click", () => D.modalGroup.classList.add("hidden"));
-        D.btnCreateGroup.addEventListener("click", async () => {
-            if(!currentUser || !D.newGroupName.value.trim()) return; const sel = Array.from(document.querySelectorAll(".group-member-cb:checked")).map(cb=>cb.value);
-            try { const r = await addDoc(collection(db, `${FIRESTORE_PATH}/rooms`), { name: D.newGroupName.value.trim(), members: [...new Set([currentUser.uid, ...sel])], createdBy: currentUser.uid, createdAt: serverTimestamp() }); D.modalGroup.classList.add("hidden"); selectRoom(r.id, D.newGroupName.value.trim(), "group"); }catch(e){}
-        });
-
-        D.btnRoomSettings.addEventListener("click", () => {
-            const g = allRooms.find(r=>r.id===currentRoomId); if(!g) return;
-            D.settingsRoomName.textContent = g.name||"グループ"; D.settingsMemberCount.textContent = g.members?.length||0;
-            const canKick = isAdmin || g.createdBy === currentUser?.uid;
-            D.settingsMemberList.innerHTML = (g.members||[]).map(uid => {
-                const u = allUsers.find(x=>x.uid===uid)||{};
-                return `<div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl"><div class="flex items-center gap-2"><img src="${escapeHtml(u.photoURL||"https://placehold.co/40")}" class="w-8 h-8 rounded-xl"><span class="text-sm font-bold">${escapeHtml(u.displayName)}</span></div>${canKick && uid!==currentUser.uid ? `<button onclick="kickMember(${jsq(g.id)},${jsq(uid)},${jsq(u.displayName)})" class="text-[10px] bg-red-50 text-red-500 px-2 py-1 rounded">キック</button>`:""}</div>`;
-            }).join("");
-            D.btnLeaveGroup.classList.toggle("hidden", !(g.members||[]).includes(currentUser?.uid));
-            D.btnDeleteGroup.classList.toggle("hidden", !canKick);
-            D.settingsDangerZone.classList.toggle("hidden", !(g.members||[]).includes(currentUser?.uid) && !canKick);
-            D.modalRoomSettings.classList.remove("hidden");
-        });
-        D.btnCloseRoomSettings.addEventListener("click", () => D.modalRoomSettings.classList.add("hidden"));
-        D.btnLeaveGroup.addEventListener("click", async () => { if(await showConfirmModal("退出", "退出しますか？", "退出")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/rooms`, currentRoomId), { members: arrayRemove(currentUser.uid) }); D.modalRoomSettings.classList.add("hidden"); selectRoom("global", "グローバル"); }catch(e){} });
-        D.btnDeleteGroup.addEventListener("click", async () => { if(await showConfirmModal("削除", "削除しますか？", "削除")) try{ await deleteDoc(doc(db, `${FIRESTORE_PATH}/rooms`, currentRoomId)); D.modalRoomSettings.classList.add("hidden"); selectRoom("global", "グローバル"); }catch(e){} });
-        window.kickMember = async function(rid, uid, name) { if(await showConfirmModal("キック", `${name} を退会させますか？`, "キック")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/rooms`, rid), { members: arrayRemove(uid) }); D.btnRoomSettings.click(); }catch(e){} };
-
-        window.sendFriendRequest = async function(uid) { try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { friendRequests: arrayUnion(currentUser.uid) }); showToast("申請しました", "success"); }catch(e){} };
-        window.acceptFriend = async function(uid) { try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { friends: arrayUnion(uid), friendRequests: arrayRemove(uid) }); await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { friends: arrayUnion(currentUser.uid) }); showToast("フレンドになりました", "success"); }catch(e){} };
-        window.rejectFriend = async function(uid) { try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { friendRequests: arrayRemove(uid) }); }catch(e){} };
-        window.removeFriend = async function(uid, name) { if(await showConfirmModal("解除", `${name}を解除しますか？`, "解除")) try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { friends: arrayRemove(uid) }); await updateDoc(doc(db, `${FIRESTORE_PATH}/users`, uid), { friends: arrayRemove(currentUser.uid) }); }catch(e){} };
-
-        D.btnPollModal.addEventListener("click", () => { D.pollQuestion.value = ""; D.pollOptionsContainer.innerHTML = `<input type="text" placeholder="選択肢 1" class="poll-opt-input w-full px-4 py-2 bg-slate-100 rounded mb-2"><input type="text" placeholder="選択肢 2" class="poll-opt-input w-full px-4 py-2 bg-slate-100 rounded">`; D.modalPoll.classList.remove("hidden"); });
-        D.btnClosePoll.addEventListener("click", () => D.modalPoll.classList.add("hidden"));
-        D.btnAddPollOption.addEventListener("click", () => { const c = D.pollOptionsContainer.querySelectorAll(".poll-opt-input").length + 1; if(c>8)return; const i = document.createElement("input"); i.type="text"; i.placeholder=`選択肢 ${c}`; i.className="poll-opt-input w-full px-4 py-2 bg-slate-100 rounded mt-2"; D.pollOptionsContainer.appendChild(i); });
-        D.btnCreatePoll.addEventListener("click", async () => {
-            if(!currentUser) return; const q = D.pollQuestion.value.trim(); const o = Array.from(D.pollOptionsContainer.querySelectorAll(".poll-opt-input")).map(i=>i.value.trim()).filter(Boolean).map(text=>({text,votes:[]}));
-            if(!q || o.length<2) return showToast("質問と2つの選択肢が必要", "warning");
-            try { await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: currentRoomId==="admin_all"?"global":currentRoomId, text:"", uid:currentUser.uid, displayName:allUsers.find(u=>u.uid===currentUser.uid)?.displayName||"ユーザー", photoURL:allUsers.find(u=>u.uid===currentUser.uid)?.photoURL||"", createdAt: serverTimestamp(), poll: { question:q, options:o }, readBy:[] }); D.modalPoll.classList.add("hidden"); forceScrollToBottom=true; }catch(e){}
-        });
-        window.votePoll = async function(msgId, idx) {
-            if(!currentUser) return; const m = allMessages.find(x=>x.id===msgId); if(!m||!m.poll) return;
-            const updated = m.poll.options.map((o,i) => { const v = [...(o.votes||[])]; const ex = v.indexOf(currentUser.uid); if(i===idx){ if(ex>=0)v.splice(ex,1); else v.push(currentUser.uid); }else if(ex>=0)v.splice(ex,1); return {...o, votes:v}; });
-            try{ await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, msgId), { "poll.options": updated }); }catch(e){}
+        // --- 投票機能UI ---
+        function renderPoll(poll, msgId, isOwn) {
+            let html = `<div class="mt-2 bg-slate-50 dark:bg-discord-dark p-3 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-w-[200px]">`;
+            html += `<div class="font-extrabold text-sm mb-3 dark:text-white">📊 ${escapeHtml(poll.question)}</div>`;
+            const total = poll.options.reduce((sum, opt) => sum + (opt.votes ? opt.votes.length : 0), 0);
+            poll.options.forEach((opt, idx) => {
+                const vCount = opt.votes ? opt.votes.length : 0;
+                const percent = total > 0 ? Math.round((vCount / total) * 100) : 0;
+                const iVoted = opt.votes && opt.votes.includes(currentUser.uid);
+                html += `<div class="mb-2 relative group/poll">
+                            <button onclick="votePoll('${msgId}', ${idx})" class="w-full relative overflow-hidden rounded-lg border ${iVoted ? 'border-blue-500' : 'border-slate-300 dark:border-slate-600'} p-2 text-left transition-colors">
+                                <div class="absolute left-0 top-0 bottom-0 ${iVoted ? 'bg-blue-100 dark:bg-blue-900/50' : 'bg-slate-200 dark:bg-slate-700'} transition-all opacity-50" style="width: ${percent}%"></div>
+                                <div class="relative flex justify-between items-center z-10 text-xs font-bold ${iVoted ? 'text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-gray-300'}">
+                                    <span>${escapeHtml(opt.text)}</span><span>${percent}% (${vCount})</span>
+                                </div>
+                            </button>
+                         </div>`;
+            });
+            html += `<div class="text-[10px] text-slate-400 text-right mt-1 font-bold">総投票数: ${total}</div></div>`;
+            return html;
+        }
+        window.addPollOption = () => {
+            const div = document.createElement('input'); div.type="text"; div.className="poll-opt w-full bg-slate-50 dark:bg-discord-hover border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none dark:text-white mt-2"; div.placeholder="新しい選択肢";
+            document.getElementById("pollOptionsContainer").appendChild(div);
+        };
+        window.submitPoll = async () => {
+            const q = document.getElementById("pollQuestion").value.trim(); if(!q) return showToast("質問を入力してください");
+            const opts = Array.from(document.querySelectorAll(".poll-opt")).map(i => i.value.trim()).filter(v => v);
+            if(opts.length < 2) return showToast("選択肢を2つ以上入力してください");
+            const pollData = { question: q, options: opts.map(text => ({ text, votes: [] })) };
+            await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'messages')), {
+                uid: currentUser.uid, roomId: currentRoomId, poll: pollData, createdAt: serverTimestamp(), isSystem: false, isDeleted: false
+            });
+            closeModal('pollModal'); document.getElementById("pollQuestion").value="";
+        };
+        window.votePoll = async (msgId, optIdx) => {
+            const msg = allMessages.find(m => m.id === msgId); if(!msg || !msg.poll) return;
+            const poll = msg.poll;
+            poll.options.forEach(o => { o.votes = (o.votes||[]).filter(id => id !== currentUser.uid); }); // Remove previous vote
+            poll.options[optIdx].votes.push(currentUser.uid); // Add new vote
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msgId), { poll });
         };
 
-        window.openThread = function(pid) { activeThreadParentId = pid; renderThreadMessages(); D.modalThread.classList.remove("hidden"); };
-        D.btnCloseThread.addEventListener("click", () => { D.modalThread.classList.add("hidden"); activeThreadParentId = null; });
-        function renderThreadMessages() {
-            if(!activeThreadParentId) return; const p = allMessages.find(m=>m.id===activeThreadParentId); if(!p) return D.modalThread.classList.add("hidden");
-            D.threadParentMsg.innerHTML = `<div class="font-bold text-sm mb-1">${escapeHtml(p.displayName)}</div><div class="text-sm">${p.isDeleted?"🚫":formatMessageText(p.text||"添付")}</div>`;
-            const reps = allMessages.filter(m=>m.threadParentId===activeThreadParentId && !m.isDeleted);
-            D.threadMessages.innerHTML = reps.length ? reps.map(r=>`<div class="flex gap-2 bg-white p-3 rounded-xl shadow-sm"><img src="${escapeHtml(r.photoURL||"https://placehold.co/40")}" class="w-8 h-8 rounded"><div class="flex-1"><div class="text-xs font-bold">${escapeHtml(r.displayName)}</div><div class="text-sm">${formatMessageText(r.text||"")}</div></div></div>`).join("") : `<div class="text-center text-slate-400 py-4">返信がありません</div>`;
-            D.threadMessages.scrollTop = D.threadMessages.scrollHeight;
-        }
-        D.threadForm.addEventListener("submit", async (e) => {
-            e.preventDefault(); if(!currentUser||!activeThreadParentId||!D.threadInput.value.trim()) return;
-            try { await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), { roomId: allMessages.find(m=>m.id===activeThreadParentId)?.roomId||currentRoomId, threadParentId: activeThreadParentId, text: D.threadInput.value.trim(), uid: currentUser.uid, displayName: allUsers.find(u=>u.uid===currentUser.uid)?.displayName||"ユーザー", photoURL: allUsers.find(u=>u.uid===currentUser.uid)?.photoURL||"", createdAt: serverTimestamp(), readBy:[] }); D.threadInput.value = ""; }catch(e){}
-        });
+        // --- 管理者機能 ---
+        window.toggleBan = async (uid, currentStatus) => {
+            if(!isAdmin) return;
+            if(await showConfirm(`ユーザーを${currentStatus ? "BAN解除" : "BAN"}しますか？`)) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', uid), { isBanned: !currentStatus });
+            }
+        };
+        window.forceDeleteGroup = async (roomId) => {
+            if(!isAdmin) return;
+            if(await showConfirm("グループを強制削除しますか？(復元不可)")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId));
+        };
+        window.forceDeleteMessage = async (msgId) => {
+            if(!isAdmin) return;
+            if(await showConfirm("データベースから完全に消去しますか？")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msgId));
+        };
 
-        window.addEventListener("pagehide", () => { if(currentUser) updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: false, typingIn: "" }).catch(()=>{}); });
-        document.addEventListener("visibilitychange", () => { if(currentUser) updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { isOnline: document.visibilityState === "visible", typingIn: "" }).catch(()=>{}); });
-
+        // --- プロフィール設定 ---
+        window.saveProfile = async () => {
+            const name = document.getElementById("profileNameInput").value.trim();
+            if(name) {
+                await updateProfile(auth.currentUser, { displayName: name });
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid), { displayName: name });
+                closeModal('profileModal');
+            }
+        };
     </script>
 </body>
 </html>
