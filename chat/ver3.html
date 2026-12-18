@@ -961,12 +961,13 @@
         }
 
         function getTimestampMillis(ts) {
-            if (!ts) return 0;
+            // 送信直後のローカルキャッシュ(pending状態)では serverTimestamp が null になるため現在時刻で代用する
+            if (!ts) return Date.now();
             if (typeof ts.toMillis === "function") return ts.toMillis();
             if (typeof ts.seconds === "number") return ts.seconds * 1000;
             if (typeof ts === "number") return ts;
             const parsed = Date.parse(ts);
-            return Number.isNaN(parsed) ? 0 : parsed;
+            return Number.isNaN(parsed) ? Date.now() : parsed;
         }
 
         function formatTime(ts) {
@@ -2552,8 +2553,21 @@
         D.emojiGrid.addEventListener("click", e => {
             const btn = e.target.closest('[data-action="insert-emoji"]');
             if (!btn) return;
-            D.messageInput.value += btn.dataset.emoji;
-            D.messageInput.focus();
+            
+            // カーソル位置に絵文字を挿入する
+            const input = D.messageInput;
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const text = input.value;
+            const emoji = btn.dataset.emoji;
+            
+            input.value = text.slice(0, start) + emoji + text.slice(end);
+            
+            // カーソル位置を絵文字の後ろに移動してフォーカスを戻す
+            const newPos = start + emoji.length;
+            input.setSelectionRange(newPos, newPos);
+            input.focus();
+            
             autoResizeInput();
             D.emojiPicker.classList.add("hidden");
         });
