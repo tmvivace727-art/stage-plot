@@ -83,6 +83,13 @@
         }
         .animate-toast { animation: toastIn 0.2s ease-out forwards; }
 
+        @keyframes popReaction {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popReaction 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
         /* iOS Safari等のセーフエリア余白 */
         .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
         .pt-safe { padding-top: env(safe-area-inset-top); }
@@ -355,6 +362,9 @@
                 <div id="emoji-picker" class="hidden absolute bottom-full left-3 mb-2 p-3 bg-white dark:bg-discord-darker rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 z-30 w-72 max-w-[calc(100vw-2rem)]">
                     <div id="emoji-grid" class="grid grid-cols-7 gap-1"></div>
                 </div>
+
+                <!-- メンションピッカー -->
+                <div id="mention-picker" class="hidden absolute bottom-full left-4 mb-2 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-30 w-64 max-h-48 overflow-y-auto"></div>
 
                 <!-- 管理者向け一斉通知チェックボックス -->
                 <div id="broadcast-wrap" class="hidden mb-2 flex items-center">
@@ -838,6 +848,7 @@
             uploadProgressBar: $("upload-progress-bar"),
             emojiPicker: $("emoji-picker"),
             emojiGrid: $("emoji-grid"),
+            mentionPicker: $("mention-picker"),
             broadcastWrap: $("broadcast-wrap"),
             broadcastCheckbox: $("broadcast-checkbox"),
             chatForm: $("chat-form"),
@@ -956,6 +967,9 @@
                     const safe = sanitizeUrl(url.replace(/&amp;/g, "&"));
                     if (!safe) return url;
                     return `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" class="underline text-blue-600 dark:text-blue-400 break-all hover:opacity-80">${url}</a>`;
+                })
+                .replace(/@([^\s　]+)/g, match => {
+                    return `<span class="px-1.5 py-0.5 mx-0.5 rounded bg-amber-100/80 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-bold">${match}</span>`;
                 })
                 .replace(/\n/g, "<br>");
         }
@@ -2282,7 +2296,7 @@
                         const reactedByMe = uids.includes(currentUser.uid);
                         return `
                             <button type="button" data-action="toggle-reaction" data-id="${escapeHtml(m.id)}" data-emoji="${escapeHtml(emoji)}"
-                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border transition-colors ${reactedByMe ? "bg-blue-50 dark:bg-blue-950/50 border-blue-400 text-blue-700 dark:text-blue-300" : "bg-white dark:bg-discord-darker border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50"}">
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border transition-transform hover:scale-105 active:scale-95 animate-pop ${reactedByMe ? "bg-blue-50 dark:bg-blue-950/50 border-blue-400 text-blue-700 dark:text-blue-300 shadow-sm" : "bg-white dark:bg-discord-darker border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50"}">
                                 <span>${escapeHtml(emoji)}</span>
                                 <span class="text-[10px]">${uids.length}</span>
                             </button>`;
@@ -2290,24 +2304,24 @@
 
                 const readBy = Array.isArray(m.readBy) ? m.readBy.filter(id => id !== m.uid) : [];
                 const readBadge = isMine && readBy.length > 0
-                    ? `<span class="text-[9px] text-blue-500 font-bold">既読${currentRoomType === "dm" ? "" : ` ${readBy.length}`}</span>`
+                    ? `<span class="text-[9px] text-blue-500 font-bold ml-1">既読${currentRoomType === "dm" ? "" : ` ${readBy.length}`}</span>`
                     : "";
 
                 const replyPreviewHtml = m.replyTo
-                    ? `<div class="mb-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-discord-input border-l-2 border-blue-500 text-[10px] text-slate-500 dark:text-slate-300 truncate max-w-sm">
-                        ↩ ${escapeHtml(m.replyTo.displayName || "")}: ${escapeHtml(m.replyTo.text || "")}
-                       </div>`
+                    ? `<button type="button" data-action="jump-to-msg" data-target-id="${escapeHtml(m.replyTo.id)}" class="mb-1.5 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-black/20 border-l-4 border-amber-400 text-[10px] text-slate-600 dark:text-slate-200 truncate max-w-full text-left hover:opacity-80 transition-opacity">
+                        <div class="font-bold text-amber-600 dark:text-amber-400 mb-0.5">↩ ${escapeHtml(m.replyTo.displayName || "")}</div>
+                        <div class="truncate">${escapeHtml(m.replyTo.text || "")}</div>
+                       </button>`
                     : "";
 
                 const systemBadge = m.isSystem
-                    ? `<span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 text-[9px] font-extrabold">📢 お知らせ</span>`
+                    ? `<span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 text-[9px] font-extrabold shrink-0">📢 お知らせ</span>`
                     : "";
 
                 const reportedBadge = isAdmin && (m.reportCount || 0) > 0
-                    ? `<span class="px-1.5 py-0.5 rounded bg-red-500 text-white text-[9px] font-extrabold">🚩 ${m.reportCount}件通報</span>`
+                    ? `<span class="px-1.5 py-0.5 rounded bg-red-500 text-white text-[9px] font-extrabold shrink-0">🚩 ${m.reportCount}件通報</span>`
                     : "";
 
-                // 操作メニュー（PCはhover時表示、スマホは常時薄く表示してタップ容易化）
                 const actionButtons = [];
                 if (!isMonitorMode) {
                     actionButtons.push(`<button type="button" data-action="open-reaction" data-id="${escapeHtml(m.id)}" title="リアクション" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-xs">😊</button>`);
@@ -2326,46 +2340,51 @@
                 }
 
                 return `
-                    <div id="msg-${escapeHtml(m.id)}" class="group relative flex items-start gap-2.5 px-2 py-2 rounded-2xl transition-colors animate-msg ${m.isSystem ? "bg-red-50/70 dark:bg-red-950/20 border border-red-200/70 dark:border-red-900/40" : "hover:bg-white/70 dark:hover:bg-discord-darker/50"}">
-                        <img src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700 mt-0.5">
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-xs sm:text-sm font-extrabold ${anonymize ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"} truncate">${escapeHtml(displayName)}</span>
-                                        ${!anonymize && isMainAdminEmail(displayEmail) ? `<span class="text-[11px]" title="管理者">👑</span>` : !anonymize && isUserSubAdmin(senderUser) ? `<span class="text-[11px]" title="サブ管理者">🛡️</span>` : ""}
-                                        ${systemBadge}
-                                        ${reportedBadge}
-                                        ${m.isPinned ? `<span class="text-[10px]" title="ピン留め">📌</span>` : ""}
-                                        <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(formatTime(m.createdAt))}</span>
-                                        ${m.isEdited ? `<span class="text-[9px] text-slate-400">(編集済)</span>` : ""}
-                                        ${readBadge}
-                                    </div>
-                                    ${displayEmail ? `<div class="text-[10px] text-slate-500 dark:text-discord-muted truncate leading-tight">${escapeHtml(displayEmail)}</div>` : ""}
-                                </div>
+                    <div id="msg-${escapeHtml(m.id)}" class="group relative flex ${isMine ? 'flex-row-reverse' : 'flex-row'} items-end gap-2 px-1 sm:px-2 py-1.5 transition-colors animate-msg w-full">
+                        
+                        <img src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 mb-0.5">
+                        
+                        <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[72%] sm:max-w-[65%] min-w-0">
+                            
+                            ${!isMine ? `
+                            <div class="flex items-baseline gap-1.5 mb-1 mx-1 min-w-0">
+                                <span class="text-[11px] font-bold ${anonymize ? "text-red-600 dark:text-red-400" : "text-slate-500 dark:text-discord-muted"} truncate">${escapeHtml(displayName)}</span>
+                                ${!anonymize && isMainAdminEmail(displayEmail) ? `<span class="text-[10px]" title="管理者">👑</span>` : !anonymize && isUserSubAdmin(senderUser) ? `<span class="text-[10px]" title="サブ管理者">🛡️</span>` : ""}
+                                ${systemBadge}
+                                ${reportedBadge}
+                            </div>
+                            ` : ''}
+
+                            <div class="relative flex flex-col ${isMine ? 'bg-blue-500 dark:bg-blue-600 text-white rounded-2xl rounded-br-[4px] shadow-sm' : 'bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-2xl rounded-bl-[4px] shadow-sm'} px-3.5 py-2.5 min-w-0 w-full break-words">
+                                ${replyPreviewHtml}
+                                ${m.text ? `<div class="text-[13px] leading-relaxed break-words select-text ${isMine ? 'text-white' : ''}">${formatMessageText(m.text)}</div>` : ""}
+                                ${buildMessageAttachmentHtml(m)}
+                                ${buildPollHtml(m)}
                             </div>
 
-                            ${replyPreviewHtml}
-
-                            ${m.text ? `<div class="mt-1 text-sm text-slate-800 dark:text-slate-100 leading-relaxed break-words select-text">${formatMessageText(m.text)}</div>` : ""}
-                            ${buildMessageAttachmentHtml(m)}
-                            ${buildPollHtml(m)}
-
-                            ${(reactionChips || replyCount > 0) ? `
-                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1 mx-1 ${isMine ? 'justify-end flex-row-reverse' : 'justify-start'}">
+                                <span class="text-[9px] text-slate-400 font-medium shrink-0 flex items-center gap-1">
+                                    ${m.isPinned ? `<span title="ピン留め">📌</span>` : ""}
+                                    ${escapeHtml(formatTime(m.createdAt))}
+                                    ${m.isEdited ? `(編集済)` : ""}
+                                    ${readBadge}
+                                </span>
+                                ${(reactionChips || replyCount > 0) ? `
+                                <div class="flex flex-wrap items-center gap-1">
                                     ${reactionChips}
                                     ${replyCount > 0 ? `
                                         <button type="button" data-action="open-thread" data-id="${escapeHtml(m.id)}"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
-                                            💬 ${replyCount}件の返信
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/5 dark:bg-black/20 text-slate-600 dark:text-slate-300 hover:bg-black/10 transition-colors">
+                                            💬 ${replyCount}
                                         </button>` : ""}
                                 </div>` : ""}
-
-                            ${actionButtons.length > 0 ? `
-                                <div class="mt-1.5 inline-flex items-center gap-0.5 bg-white/90 dark:bg-discord-darker/90 border border-slate-200 dark:border-slate-700 rounded-xl p-0.5 shadow-sm opacity-75 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                    ${actionButtons.join("")}
-                                </div>` : ""}
+                            </div>
                         </div>
+
+                        ${actionButtons.length > 0 ? `
+                        <div class="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 bg-white/80 dark:bg-discord-darker/80 backdrop-blur-sm p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm mb-4">
+                            ${actionButtons.join("")}
+                        </div>` : ""}
                     </div>`;
             }).join("");
 
@@ -2420,6 +2439,21 @@
                 if (!src) return;
                 D.lightboxImg.src = src;
                 D.modalLightbox.classList.remove("hidden");
+                return;
+            }
+
+            if (action === "jump-to-msg") {
+                const targetId = btn.dataset.targetId;
+                const targetEl = document.getElementById(`msg-${targetId}`);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                    targetEl.classList.add("ring-2", "ring-amber-400", "bg-amber-50/50", "dark:bg-amber-900/30");
+                    setTimeout(() => {
+                        targetEl.classList.remove("ring-2", "ring-amber-400", "bg-amber-50/50", "dark:bg-amber-900/30");
+                    }, 1500);
+                } else {
+                    showToast("メッセージが見つかりません（読み込み前か削除されています）", "warning");
+                }
                 return;
             }
 
@@ -2849,77 +2883,54 @@
             }
         });
 
-        function readBlobAsDataUrl(blob) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result || ""));
-                reader.onerror = () => reject(reader.error || new Error("Read failed"));
-                reader.readAsDataURL(blob);
-            });
-        }
-
-        async function uploadAttachment(item) {
-            const safeName = sanitizeStorageFileName(item.name);
-            const path = `chat/${currentRoomId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
-            if (storage) {
-                try {
-                    D.uploadProgressWrap.classList.remove("hidden");
-                    const storageRef = ref(storage, path);
-                    const task = uploadBytesResumable(storageRef, item.blob, { contentType: item.mime });
-                    const url = await new Promise((resolve, reject) => {
-                        task.on("state_changed", snap => {
-                            const pct = Math.round((snap.bytesTransferred / Math.max(1, snap.totalBytes)) * 100);
-                            D.uploadProgressBar.style.width = `${pct}%`;
-                            D.uploadProgressText.textContent = `${pct}%`;
-                        }, reject, async () => {
-                            try { resolve(await getDownloadURL(task.snapshot.ref)); } catch (e) { reject(e); }
-                        });
-                    });
-                    return { fileUrl: url, fileName: item.name, fileType: item.mime, storagePath: path };
-                } catch (err) {
-                    console.error("Storage upload failed, attempting fallback:", err);
-                    if (item.blob.size <= FALLBACK_DATA_URL_MAX_BYTES) {
-                        const dataUrl = await readBlobAsDataUrl(item.blob);
-                        if (sanitizeUrl(dataUrl, true)) {
-                            showToast("Storage未設定のため簡易保存で送信します", "warning");
-                            return { fileUrl: dataUrl, fileName: item.name, fileType: item.mime, storagePath: "" };
-                        }
-                    }
-                    throw new Error("ファイルアップロードに失敗しました（Storage設定またはサイズ上限を確認してください）");
-                } finally {
-                    D.uploadProgressWrap.classList.add("hidden");
-                    D.uploadProgressBar.style.width = "0%";
-                    D.uploadProgressText.textContent = "0%";
-                }
-            }
-            if (item.blob.size <= FALLBACK_DATA_URL_MAX_BYTES) {
-                const dataUrl = await readBlobAsDataUrl(item.blob);
-                return { fileUrl: dataUrl, fileName: item.name, fileType: item.mime, storagePath: "" };
-            }
-            throw new Error("ファイルサイズが大きすぎます（Storageを有効にしてください）");
-        }
-
-        // ============================================================
-        // メッセージ送信 & 入力中通知（スロットリング）
-        // ============================================================
-        function autoResizeInput() {
-            D.messageInput.style.height = "auto";
-            D.messageInput.style.height = `${Math.min(D.messageInput.scrollHeight, 128)}px`;
-        }
-
-        function updateTypingIndicatorUI() {
-            if (!currentUser) return;
-            const typers = allUsers.filter(u => u.uid !== currentUser.uid && u.typingIn === currentRoomId);
-            if (typers.length > 0) {
-                D.typingIndicator.textContent = `${typers.map(t => t.displayName || "ユーザー").slice(0, 3).join("、")}が入力中...`;
-                D.typingIndicator.classList.remove("hidden");
-            } else {
-                D.typingIndicator.classList.add("hidden");
-            }
-        }
+        let isMentioning = false;
+        let mentionQuery = "";
 
         D.messageInput.addEventListener("input", () => {
             autoResizeInput();
+            
+            // メンション（@）の検知処理
+            const val = D.messageInput.value;
+            const cursor = D.messageInput.selectionStart;
+            const textBeforeCursor = val.slice(0, cursor);
+            const match = textBeforeCursor.match(/@([^\s]*)$/);
+            
+            if (match) {
+                isMentioning = true;
+                mentionQuery = match[1].toLowerCase();
+                
+                // 現在のルームメンバーか全体から候補を絞り込み
+                const room = allRooms.find(r => r.id === currentRoomId);
+                let members = [];
+                if (room && Array.isArray(room.members)) {
+                    members = room.members.map(uid => getUserById(uid)).filter(Boolean);
+                } else if (currentRoomId === "global") {
+                    members = allUsers;
+                }
+                
+                const filtered = members.filter(u => 
+                    u.uid !== currentUser.uid && 
+                    (u.displayName || "").toLowerCase().includes(mentionQuery)
+                );
+
+                if (filtered.length > 0) {
+                    D.mentionPicker.innerHTML = filtered.map(u => `
+                        <div data-action="insert-mention" data-name="${escapeHtml(u.displayName)}" class="flex items-center gap-2 p-2 hover:bg-slate-100 dark:hover:bg-discord-hover cursor-pointer transition-colors border-b border-slate-100 dark:border-slate-800 last:border-0">
+                            <img src="${escapeHtml(sanitizeUrl(u.photoURL) || DEFAULT_AVATAR)}" class="w-6 h-6 rounded-md object-cover">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold dark:text-white truncate">${escapeHtml(u.displayName)}</div>
+                            </div>
+                        </div>
+                    `).join("");
+                    D.mentionPicker.classList.remove("hidden");
+                } else {
+                    D.mentionPicker.classList.add("hidden");
+                }
+            } else {
+                isMentioning = false;
+                D.mentionPicker.classList.add("hidden");
+            }
+
             if (!currentUser || !db || isMonitorMode) return;
             const now = Date.now();
             if (now - lastTypingSentAt >= 2500) {
@@ -2939,13 +2950,42 @@
         D.messageInput.addEventListener("keydown", e => {
             const isMobileTouch = window.matchMedia("(pointer: coarse)").matches;
             if (e.key === "Enter" && !e.shiftKey && !isMobileTouch) {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (e.isComposing || e.keyCode === 229 || !D.mentionPicker.classList.contains("hidden")) return;
                 e.preventDefault();
                 if (typeof D.chatForm.requestSubmit === "function") {
                     D.chatForm.requestSubmit();
                 } else {
                     D.chatForm.dispatchEvent(new Event("submit", { cancelable: true }));
                 }
+            }
+        });
+
+        // メンションピッカー選択時の処理
+        document.addEventListener("click", e => {
+            const btn = e.target.closest('[data-action="insert-mention"]');
+            if (btn) {
+                const name = btn.dataset.name;
+                const val = D.messageInput.value;
+                const cursor = D.messageInput.selectionStart;
+                const textBeforeCursor = val.slice(0, cursor);
+                const match = textBeforeCursor.match(/@([^\s]*)$/);
+                
+                if (match) {
+                    const beforeMatch = val.slice(0, match.index);
+                    const afterCursor = val.slice(cursor);
+                    const newText = beforeMatch + "@" + name + " " + afterCursor;
+                    D.messageInput.value = newText;
+                    
+                    D.mentionPicker.classList.add("hidden");
+                    isMentioning = false;
+                    
+                    const newCursor = beforeMatch.length + name.length + 2;
+                    D.messageInput.setSelectionRange(newCursor, newCursor);
+                    D.messageInput.focus();
+                    autoResizeInput();
+                }
+            } else if (!D.mentionPicker.contains(e.target)) {
+                D.mentionPicker.classList.add("hidden");
             }
         });
 
