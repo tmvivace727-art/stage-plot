@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡単グラフメーカー</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for graph rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts for better typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        
+        /* グラフコンテナの高さ調整 */
+        .chart-container {
+            position: relative;
+            height: 60vh;
+            min-height: 300px;
+            max-height: 500px;
+            width: 100%;
+        }
+        
+        /* 入力項目のトランジション */
+        .data-row {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                </svg>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight">簡単グラフメーカー</h1>
+            </div>
+            <div>
+                <button onclick="downloadChart()" class="hidden sm:flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    画像として保存
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Left/Top Panel: Controls & Data Input -->
+            <div class="w-full lg:w-5/12 xl:w-1/3 flex flex-col gap-6 order-2 lg:order-1">
+                
+                <!-- Settings Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        グラフ設定
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label for="chartType" class="block text-sm font-medium text-slate-700 mb-1">グラフの種類</label>
+                            <select id="chartType" class="w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 text-slate-700 bg-slate-50 border p-2.5 outline-none transition-colors">
+                                <option value="bar">棒グラフ (Bar)</option>
+                                <option value="line">折れ線グラフ (Line)</option>
+                                <option value="pie">円グラフ (Pie)</option>
+                                <option value="doughnut">ドーナツグラフ (Doughnut)</option>
+                                <option value="polarArea">鶏頭図 (Polar Area)</option>
+                                <option value="radar">レーダーチャート (Radar)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="chartTitle" class="block text-sm font-medium text-slate-700 mb-1">グラフのタイトル</label>
+                            <input type="text" id="chartTitle" value="2026年 月間売上推移" class="w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 text-slate-700 bg-slate-50 border p-2.5 outline-none transition-colors" placeholder="例：売上データ">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Editor Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 flex-grow flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                            </svg>
+                            データ入力
+                        </h2>
+                    </div>
+
+                    <!-- Column Headers -->
+                    <div class="grid grid-cols-12 gap-2 mb-2 text-xs font-semibold text-slate-500 uppercase px-1">
+                        <div class="col-span-5">項目名</div>
+                        <div class="col-span-4">数値</div>
+                        <div class="col-span-2 text-center">色</div>
+                        <div class="col-span-1"></div>
+                    </div>
+
+                    <!-- Dynamic Rows Container -->
+                    <div id="data-rows" class="space-y-3 overflow-y-auto pr-1 flex-grow mb-4" style="max-height: 40vh;">
+                        <!-- JavaScript will populate this -->
+                    </div>
+
+                    <button onclick="addDataRow()" class="w-full mt-auto py-2.5 border-2 border-dashed border-slate-300 rounded-lg text-slate-600 font-medium hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        データを追加
+                    </button>
+                </div>
+                
+                <!-- Mobile Download Button (Visible only on small screens) -->
+                <button onclick="downloadChart()" class="sm:hidden w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-3 rounded-xl font-semibold transition-colors shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    画像をスマートフォンに保存
+                </button>
+
+            </div>
+
+            <!-- Right/Bottom Panel: Chart Preview -->
+            <div class="w-full lg:w-7/12 xl:w-2/3 order-1 lg:order-2 lg:sticky lg:top-24 self-start">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 lg:p-8 flex flex-col justify-center items-center">
+                    <div class="w-full chart-container">
+                        <canvas id="myChart"></canvas>
+                    </div>
+                </div>
+                <p class="text-center text-sm text-slate-400 mt-4">
+                    ※ 入力したデータはリアルタイムでプレビューに反映されます。
+                </p>
+            </div>
+            
+        </div>
+    </main>
+
+    <!-- Toast Notification (Hidden by default) -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-y-20 opacity-0 z-50 flex items-center gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+        </svg>
+        <span id="toast-message">保存しました</span>
+    </div>
+
+    <script>
+        // --- 状態管理 (State Management) ---
+        let currentChart = null;
+        
+        // デフォルトのカラーパレット (Tailwindライクな色合い)
+        const colors = [
+            '#3b82f6', // blue-500
+            '#ef4444', // red-500
+            '#10b981', // emerald-500
+            '#f59e0b', // amber-500
+            '#8b5cf6', // violet-500
+            '#ec4899', // pink-500
+            '#06b6d4', // cyan-500
+            '#f97316', // orange-500
+            '#6366f1', // indigo-500
+            '#84cc16'  // lime-500
+        ];
+
+        let state = {
+            type: 'bar',
+            title: '2026年 月間売上推移',
+            data: [
+                { id: Date.now().toString() + '1', label: '1月', value: 120, color: colors[0] },
+                { id: Date.now().toString() + '2', label: '2月', value: 190, color: colors[1] },
+                { id: Date.now().toString() + '3', label: '3月', value: 150, color: colors[2] },
+                { id: Date.now().toString() + '4', label: '4月', value: 220, color: colors[3] },
+            ]
+        };
+
+        // --- 初期化処理 (Initialization) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // イベントリスナーの設定
+            document.getElementById('chartType').addEventListener('change', (e) => {
+                state.type = e.target.value;
+                updateChart();
+            });
+
+            document.getElementById('chartTitle').addEventListener('input', (e) => {
+                state.title = e.target.value;
+                updateChart();
+            });
+
+            // データ行のイベント委譲 (Event Delegation)
+            document.getElementById('data-rows').addEventListener('input', handleDataInput);
+            document.getElementById('data-rows').addEventListener('click', handleDataDelete);
+
+            // 初期描画
+            renderDataRows();
+            updateChart();
+        });
+
+        // --- UI更新処理 (UI Rendering) ---
+        function renderDataRows() {
+            const container = document.getElementById('data-rows');
+            container.innerHTML = '';
+
+            state.data.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'data-row flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200';
+                row.dataset.id = item.id;
+                
+                row.innerHTML = `
+                    <div class="w-5/12">
+                        <input type="text" class="input-label w-full px-2 py-1.5 text-sm rounded bg-white border border-slate-300 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors" value="${item.label}" placeholder="項目名">
+                    </div>
+                    <div class="w-4/12">
+                        <input type="number" class="input-value w-full px-2 py-1.5 text-sm rounded bg-white border border-slate-300 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors" value="${item.value}" placeholder="0">
+                    </div>
+                    <div class="w-2/12 flex justify-center">
+                        <input type="color" class="input-color w-8 h-8 p-0 border-0 rounded cursor-pointer bg-transparent" value="${item.color}">
+                    </div>
+                    <div class="w-1/12 flex justify-end">
+                        <button type="button" class="btn-delete text-slate-400 hover:text-red-500 p-1 transition-colors rounded hover:bg-red-50" aria-label="削除" title="削除">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // --- イベントハンドラー (Event Handlers) ---
+        function handleDataInput(e) {
+            const row = e.target.closest('.data-row');
+            if (!row) return;
+            
+            const id = row.dataset.id;
+            const item = state.data.find(d => d.id === id);
+            
+            if (e.target.classList.contains('input-label')) {
+                item.label = e.target.value;
+            } else if (e.target.classList.contains('input-value')) {
+                item.value = Number(e.target.value) || 0;
+            } else if (e.target.classList.contains('input-color')) {
+                item.color = e.target.value;
+            }
+            
+            updateChart();
+        }
+
+        function handleDataDelete(e) {
+            if (!e.target.classList.contains('btn-delete') && !e.target.closest('.btn-delete')) return;
+            
+            if (state.data.length <= 1) {
+                showToast('最低1つのデータが必要です', true);
+                return;
+            }
+
+            const row = e.target.closest('.data-row');
+            const id = row.dataset.id;
+            
+            state.data = state.data.filter(d => d.id !== id);
+            renderDataRows();
+            updateChart();
+        }
+
+        function addDataRow() {
+            const newIndex = state.data.length;
+            const colorIndex = newIndex % colors.length;
+            
+            state.data.push({
+                id: Date.now().toString(),
+                label: `データ ${newIndex + 1}`,
+                value: Math.floor(Math.random() * 100) + 50, // 適当な初期値
+                color: colors[colorIndex]
+            });
+            
+            renderDataRows();
+            updateChart();
+            
+            // スクロールを一番下へ
+            const container = document.getElementById('data-rows');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- グラフ描画 (Chart.js Rendering) ---
+        
+        // ダウンロード用に背景を白く塗りつぶすカスタムプラグイン
+        const customCanvasBackgroundColor = {
+            id: 'customCanvasBackgroundColor',
+            beforeDraw: (chart, args, options) => {
+                const {ctx} = chart;
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.fillStyle = options.color || '#ffffff';
+                ctx.fillRect(0, 0, chart.width, chart.height);
+                ctx.restore();
+            }
+        };
+
+        function updateChart() {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            const labels = state.data.map(d => d.label);
+            const dataValues = state.data.map(d => d.value);
+            const backgroundColors = state.data.map(d => d.color);
+            
+            // 透明度を持たせた背景色（棒・折れ線・レーダー等の面積部分用）
+            const alphaColors = backgroundColors.map(color => {
+                // HEX to RGBA (簡易変換)
+                let c;
+                if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(color)){
+                    c = color.substring(1).split('');
+                    if(c.length === 3){
+                        c = [c[0], c[0], c[1], c[1], c[2], c[2]];
+                    }
+                    c = '0x' + c.join('');
+                    return 'rgba('+[(c>>16)&255, (c>>8)&255, c&255].join(',')+',0.6)';
+                }
+                return color;
+            });
+
+            // グラフタイプ別の設定最適化
+            let datasets = [];
+            let options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: !!state.title,
+                        text: state.title,
+                        font: { size: 18, family: "'Inter', 'Noto Sans JP', sans-serif", weight: 'bold' },
+                        color: '#334155',
+                        padding: { top: 10, bottom: 20 }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: { family: "'Inter', 'Noto Sans JP', sans-serif" }
+                        }
+                    },
+                    customCanvasBackgroundColor: {
+                        color: '#ffffff',
+                    }
+                }
+            };
+
+            if (state.type === 'bar' || state.type === 'line') {
+                datasets = [{
+                    label: state.title || 'データ',
+                    data: dataValues,
+                    backgroundColor: state.type === 'line' ? alphaColors[0] : backgroundColors,
+                    borderColor: state.type === 'line' ? backgroundColors[0] : backgroundColors,
+                    borderWidth: 2,
+                    fill: state.type === 'line' ? false : true,
+                    tension: 0.1 // 折れ線の丸み
+                }];
+                // 棒・折れ線の場合は、凡例が1つ（データセット名）になるため、項目ごとの色はラベルで判定
+                options.plugins.legend.display = false; // データが1セットなら凡例非表示がスマート
+                options.scales = {
+                    y: { beginAtZero: true }
+                };
+            } else if (state.type === 'radar') {
+                datasets = [{
+                    label: state.title || 'データ',
+                    data: dataValues,
+                    backgroundColor: alphaColors[0],
+                    borderColor: backgroundColors[0],
+                    pointBackgroundColor: backgroundColors,
+                    borderWidth: 2,
+                }];
+                options.plugins.legend.display = false;
+                options.scales = {
+                    r: { beginAtZero: true }
+                };
+            } else {
+                // Pie, Doughnut, PolarArea
+                datasets = [{
+                    data: dataValues,
+                    backgroundColor: backgroundColors,
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }];
+                options.plugins.legend.display = true;
+            }
+
+            const config = {
+                type: state.type,
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: options,
+                plugins: [customCanvasBackgroundColor]
+            };
+
+            currentChart = new Chart(ctx, config);
+        }
+
+        // --- 画像ダウンロード処理 (Download Feature) ---
+        function downloadChart() {
+            if (!currentChart) return;
+            
+            try {
+                const canvas = document.getElementById('myChart');
+                // CanvasをBase64の画像URLに変換
+                const imageUrl = canvas.toDataURL('image/png', 1.0);
+                
+                // ダウンロード用のリンクを作成
+                const link = document.createElement('a');
+                const safeTitle = (state.title || 'chart').replace(/[^a-zA-Z0-9ぁ-んァ-ヶｱ-ﾝﾞﾟ一-龠]/g, '_');
+                link.download = `${safeTitle}.png`;
+                link.href = imageUrl;
+                
+                // クリックをシミュレート
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showToast('画像を保存しました');
+            } catch (error) {
+                console.error('ダウンロードエラー:', error);
+                showToast('保存に失敗しました', true);
+            }
+        }
+
+        // --- トースト通知 (Toast Notification) ---
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const svgIcon = toast.querySelector('svg');
+            
+            toastMessage.textContent = message;
+            
+            if (isError) {
+                toast.classList.replace('bg-slate-800', 'bg-red-600');
+                svgIcon.classList.replace('text-green-400', 'text-white');
+                svgIcon.innerHTML = `<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />`;
+            } else {
+                toast.classList.replace('bg-red-600', 'bg-slate-800');
+                svgIcon.classList.replace('text-white', 'text-green-400');
+                svgIcon.innerHTML = `<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />`;
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
