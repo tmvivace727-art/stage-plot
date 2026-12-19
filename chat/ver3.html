@@ -194,9 +194,25 @@
         <div class="w-full max-w-md bg-white dark:bg-discord-darker rounded-[2rem] shadow-glass border border-red-200 dark:border-red-900/50 p-7 text-center animate-modal">
             <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-3xl">⛔</div>
             <h2 class="text-xl font-extrabold text-red-600 dark:text-red-400 mb-2">利用が制限されています</h2>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                 このアカウントは管理者により停止されています。心当たりがない場合は管理者へお問い合わせください。
             </p>
+            
+            <div id="appeal-section" class="mb-6 text-left">
+                <button id="btn-open-appeal" type="button" class="w-full py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 rounded-xl transition-colors">異議申し立て（アピール）を送る</button>
+                <div id="appeal-form-wrap" class="hidden mt-3 p-3 bg-slate-50 dark:bg-discord-input rounded-xl border border-slate-200 dark:border-slate-700">
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mb-2 font-bold">申し立ての理由を詳しく入力してください：</p>
+                    <textarea id="appeal-text" rows="3" class="w-full px-3 py-2 text-xs bg-white dark:bg-discord-darker rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 resize-none select-text mb-2" placeholder="例: 誤BANの可能性があります。確認をお願いします。"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button id="btn-cancel-appeal" type="button" class="px-3 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-discord-hover rounded-lg">キャンセル</button>
+                        <button id="btn-submit-appeal" type="button" class="px-3 py-1.5 text-[10px] font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">送信</button>
+                    </div>
+                </div>
+                <div id="appeal-success-msg" class="hidden mt-3 p-3 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-900/50 text-center">
+                    異議申し立てを送信しました。管理者の確認をお待ちください。
+                </div>
+            </div>
+
             <button id="btn-banned-logout" type="button" class="w-full py-3 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-sm font-bold transition-colors">ログアウト</button>
         </div>
     </div>
@@ -260,6 +276,10 @@
                 </div>
 
                 <div class="flex items-center gap-0.5 shrink-0">
+                    <button id="btn-toggle-notification" type="button" class="p-2 rounded-xl text-slate-500 dark:text-discord-muted hover:bg-slate-200/70 dark:hover:bg-discord-hover transition-colors" title="デスクトップ通知をオンにする">
+                        <span id="icon-bell-off">🔕</span>
+                        <span id="icon-bell-on" class="hidden text-emerald-500">🔔</span>
+                    </button>
                     <button id="btn-invite" type="button" class="p-2 rounded-xl text-slate-500 dark:text-discord-muted hover:bg-slate-200/70 dark:hover:bg-discord-hover transition-colors" title="メールで招待">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                     </button>
@@ -738,6 +758,7 @@
         let systemMessages = [];
         let allReports = [];
         let allFeedbacks = [];
+        let allAppeals = [];
 
         let unsubUsers = null;
         let unsubRooms = null;
@@ -745,6 +766,7 @@
         let unsubSystemMessages = null;
         let unsubReports = null;
         let unsubFeedbacks = null;
+        let unsubAppeals = null;
 
         const markedRead = new Set();
         const locallyReadRooms = new Set();
@@ -793,6 +815,12 @@
             btnResetPassword: $("btn-reset-password"),
             btnOpenTerms: $("btn-open-terms"),
             bannedScreen: $("banned-screen"),
+            btnOpenAppeal: $("btn-open-appeal"),
+            appealFormWrap: $("appeal-form-wrap"),
+            appealText: $("appeal-text"),
+            btnCancelAppeal: $("btn-cancel-appeal"),
+            btnSubmitAppeal: $("btn-submit-appeal"),
+            appealSuccessMsg: $("appeal-success-msg"),
             btnBannedLogout: $("btn-banned-logout"),
             appContainer: $("app-container"),
             sidebarOverlay: $("sidebar-overlay"),
@@ -813,6 +841,9 @@
             myAdminCrown: $("my-admin-crown"),
             myEmail: $("my-email"),
             myStatusText: $("my-status-text"),
+            btnToggleNotification: $("btn-toggle-notification"),
+            iconBellOff: $("icon-bell-off"),
+            iconBellOn: $("icon-bell-on"),
             btnInvite: $("btn-invite"),
             themeToggleBtn: $("theme-toggle-btn"),
             iconMoon: $("icon-moon"),
@@ -926,6 +957,15 @@
         // ============================================================
         // ユーティリティ・セキュリティ関数
         // ============================================================
+        function autoResizeInput() {
+            if (!D.messageInput) return;
+            D.messageInput.style.height = "auto";
+            const maxHeight = 128; // Tailwind max-h-32 相当
+            const scrollH = D.messageInput.scrollHeight;
+            D.messageInput.style.height = `${Math.min(scrollH, maxHeight)}px`;
+            D.messageInput.style.overflowY = scrollH > maxHeight ? "auto" : "hidden";
+        }
+
         function escapeHtml(str) {
             return String(str ?? "").replace(/[&<>"']/g, ch => ({
                 "&": "&amp;",
@@ -1164,6 +1204,60 @@
         });
 
         // ============================================================
+        // デスクトップ・デバイス通知機能
+        // ============================================================
+        let isNotificationEnabled = false;
+
+        function updateNotificationUI() {
+            const hasPerm = typeof Notification !== "undefined" && Notification.permission === "granted";
+            isNotificationEnabled = hasPerm && localStorage.getItem("nexus_notification") === "true";
+            D.iconBellOff.classList.toggle("hidden", isNotificationEnabled);
+            D.iconBellOn.classList.toggle("hidden", !isNotificationEnabled);
+            D.btnToggleNotification.title = isNotificationEnabled ? "デスクトップ通知をオフにする" : "デスクトップ通知をオンにする";
+        }
+
+        async function toggleNotification() {
+            if (typeof Notification === "undefined") {
+                return showToast("このブラウザはデスクトップ通知に対応していません", "warning");
+            }
+            if (Notification.permission === "default") {
+                const perm = await Notification.requestPermission();
+                if (perm !== "granted") {
+                    return showToast("通知が許可されませんでした。ブラウザの設定をご確認ください。", "warning");
+                }
+            } else if (Notification.permission === "denied") {
+                return showToast("通知がブロックされています。ブラウザの設定から許可してください。", "error");
+            }
+            
+            const nextState = !isNotificationEnabled;
+            localStorage.setItem("nexus_notification", nextState ? "true" : "false");
+            updateNotificationUI();
+            showToast(nextState ? "新着メッセージの通知をオンにしました" : "通知をオフにしました", "success");
+        }
+
+        D.btnToggleNotification.addEventListener("click", toggleNotification);
+
+        // 初期ロード時にUI状態を反映
+        if (typeof Notification !== "undefined") updateNotificationUI();
+
+        function sendDesktopNotification(title, options) {
+            if (isNotificationEnabled && Notification.permission === "granted" && document.visibilityState !== "visible") {
+                try {
+                    const notif = new Notification(title, {
+                        icon: "https://placehold.co/192x192/4f46e5/ffffff?text=N",
+                        ...options
+                    });
+                    notif.onclick = () => {
+                        window.focus();
+                        notif.close();
+                    };
+                } catch (e) {
+                    console.warn("Desktop notification failed:", e);
+                }
+            }
+        }
+
+        // ============================================================
         // 保存済みアカウント（タップでログイン・共有PC向け削除）
         // ============================================================
         function getAuthProviderType(user) {
@@ -1377,10 +1471,10 @@
         // Firestore リスナー管理
         // ============================================================
         function cleanupRoleDependentListeners() {
-            [unsubRooms, unsubReports, unsubFeedbacks].forEach(fn => {
+            [unsubRooms, unsubReports, unsubFeedbacks, unsubAppeals].forEach(fn => {
                 if (typeof fn === "function") fn();
             });
-            unsubRooms = unsubReports = unsubFeedbacks = null;
+            unsubRooms = unsubReports = unsubFeedbacks = unsubAppeals = null;
         }
 
         function cleanupListeners() {
@@ -1416,7 +1510,9 @@
                         let senderLabel = r.lastMessageDisplayName || "新着メッセージ";
                         if ((r.id.startsWith("sos_") || r.type === "sos") && !isAdmin) senderLabel = "管理者";
                         const roomLabel = (r.type === "sos" && !isAdmin) ? "管理者への通報・相談" : (r.name || senderLabel);
-                        showToast(`💬 ${roomLabel}: ${r.lastMessage || "添付ファイル"}`, "info");
+                        const msgBody = r.lastMessage || "添付ファイル";
+                        showToast(`💬 ${roomLabel}: ${msgBody}`, "info");
+                        sendDesktopNotification(roomLabel, { body: msgBody });
                     }
                     knownRoomLastMsg.set(r.id, lastAt);
                 });
@@ -1445,9 +1541,18 @@
                     },
                     err => console.error("Feedbacks listener error:", err)
                 );
+                unsubAppeals = onSnapshot(
+                    query(collection(db, `${FIRESTORE_PATH}/appeals`), orderBy("createdAt", "desc"), limit(100)),
+                    snap => {
+                        allAppeals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        if (currentTab === "admin") updateSidebar();
+                    },
+                    err => console.error("Appeals listener error:", err)
+                );
             } else {
                 allReports = [];
                 allFeedbacks = [];
+                allAppeals = [];
             }
         }
 
@@ -1954,6 +2059,34 @@
                         </div>
                     </div>`;
 
+                // 異議申し立て一覧
+                html += `
+                    <div>
+                        <div class="text-xs font-extrabold text-amber-600 dark:text-amber-400 mb-2 flex items-center gap-1.5"><span>⚖️</span> BAN異議申し立て (${allAppeals.length})</div>
+                        <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                            ${allAppeals.length === 0 ? `<div class="text-[11px] text-slate-400 p-2">現在申し立てはありません</div>` : allAppeals.map(app => {
+                                const targetUser = getUserById(app.uid);
+                                const isBannedNow = targetUser?.isBanned;
+                                return `
+                                    <div class="p-2.5 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-900/40 space-y-1.5">
+                                        <div class="flex items-center justify-between">
+                                            <div class="text-[10px] font-bold text-amber-700 dark:text-amber-400 truncate">ユーザー: ${escapeHtml(app.displayName || targetUser?.displayName || "不明")}</div>
+                                            <span class="text-[9px] text-slate-500">${escapeHtml(formatTime(app.createdAt))}</span>
+                                        </div>
+                                        <div class="text-[9px] text-slate-500 truncate">${escapeHtml(app.email || targetUser?.email || "不明")}</div>
+                                        <div class="text-[11px] text-slate-700 dark:text-slate-200 break-words bg-white/70 dark:bg-discord-darkest p-1.5 rounded-lg whitespace-pre-wrap">${escapeHtml(app.text || "")}</div>
+                                        <div class="flex justify-between items-center gap-1.5 mt-1">
+                                            <div class="text-[10px] font-bold ${isBannedNow ? "text-red-500" : "text-emerald-500"}">${isBannedNow ? "現在BAN中" : "BAN解除済み"}</div>
+                                            <div class="flex gap-1.5">
+                                                ${isBannedNow ? `<button type="button" data-action="toggle-ban" data-uid="${escapeHtml(app.uid)}" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">BAN解除</button>` : ""}
+                                                <button type="button" data-action="dismiss-appeal" data-id="${escapeHtml(app.id)}" class="px-2 py-1 rounded bg-slate-500 text-white text-[10px] font-bold">削除(完了)</button>
+                                            </div>
+                                        </div>
+                                    </div>`;
+                            }).join("")}
+                        </div>
+                    </div>`;
+
                 html += `</div>`;
             }
 
@@ -2125,6 +2258,11 @@
                     if (!ok) return;
                     await deleteDoc(doc(db, `${FIRESTORE_PATH}/feedbacks`, id));
                     showToast("削除しました", "info");
+                } else if (action === "dismiss-appeal" && isAdmin && id) {
+                    const ok = await showConfirm("申し立ての削除", "この異議申し立てを対応済みとして削除しますか？", "削除する", false);
+                    if (!ok) return;
+                    await deleteDoc(doc(db, `${FIRESTORE_PATH}/appeals`, id));
+                    showToast("申し立てを削除しました", "success");
                 } else if (action === "export-global-csv" && isAdmin) {
                     await exportMessagesCsv("global", "nexus_global_logs.csv");
                 }
@@ -2324,19 +2462,19 @@
 
                 const actionButtons = [];
                 if (!isMonitorMode) {
-                    actionButtons.push(`<button type="button" data-action="open-reaction" data-id="${escapeHtml(m.id)}" title="リアクション" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-xs">😊</button>`);
-                    actionButtons.push(`<button type="button" data-action="reply-msg" data-id="${escapeHtml(m.id)}" title="引用返信" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-[11px] font-bold">返信</button>`);
-                    actionButtons.push(`<button type="button" data-action="open-thread" data-id="${escapeHtml(m.id)}" title="スレッド" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-[11px] font-bold">💬</button>`);
-                    actionButtons.push(`<button type="button" data-action="toggle-pin" data-id="${escapeHtml(m.id)}" title="${m.isPinned ? "ピン解除" : "ピン留め"}" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-xs">📌</button>`);
+                    actionButtons.push(`<button type="button" data-action="open-reaction" data-id="${escapeHtml(m.id)}" title="リアクション" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">😊</button>`);
+                    actionButtons.push(`<button type="button" data-action="reply-msg" data-id="${escapeHtml(m.id)}" title="返信" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">↩️</button>`);
+                    actionButtons.push(`<button type="button" data-action="open-thread" data-id="${escapeHtml(m.id)}" title="スレッド" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">💬</button>`);
+                    actionButtons.push(`<button type="button" data-action="toggle-pin" data-id="${escapeHtml(m.id)}" title="${m.isPinned ? "ピン解除" : "ピン留め"}" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">📌</button>`);
                     if (isMine && !m.poll) {
-                        actionButtons.push(`<button type="button" data-action="edit-msg" data-id="${escapeHtml(m.id)}" title="編集" class="px-1.5 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-[11px] font-bold">編集</button>`);
+                        actionButtons.push(`<button type="button" data-action="edit-msg" data-id="${escapeHtml(m.id)}" title="編集" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">✏️</button>`);
                     }
                     if (!isMine && !isAdmin && !m.isSystem) {
-                        actionButtons.push(`<button type="button" data-action="report-msg" data-id="${escapeHtml(m.id)}" title="匿名通報" class="px-1.5 py-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-500 text-xs">🚩</button>`);
+                        actionButtons.push(`<button type="button" data-action="report-msg" data-id="${escapeHtml(m.id)}" title="匿名通報" class="px-2 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-500 text-sm">🚩</button>`);
                     }
                 }
                 if (isAdmin) {
-                    actionButtons.push(`<button type="button" data-action="delete-msg" data-id="${escapeHtml(m.id)}" title="完全削除" class="px-1.5 py-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-600 text-[11px] font-bold">削除</button>`);
+                    actionButtons.push(`<button type="button" data-action="delete-msg" data-id="${escapeHtml(m.id)}" title="完全削除" class="px-2 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-600 text-sm">🗑️</button>`);
                 }
 
                 return `
@@ -2382,7 +2520,7 @@
                         </div>
 
                         ${actionButtons.length > 0 ? `
-                        <div class="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 bg-white/80 dark:bg-discord-darker/80 backdrop-blur-sm p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm mb-4">
+                        <div class="absolute -top-4 ${isMine ? 'right-2' : 'right-2'} flex flex-row flex-nowrap items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10 bg-white/95 dark:bg-discord-darker/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
                             ${actionButtons.join("")}
                         </div>` : ""}
                     </div>`;
@@ -2883,11 +3021,176 @@
             }
         });
 
+        // ============================================================
+        // 添付アップロード・入力欄自動リサイズ・入力中表示
+        // ============================================================
+        function inferMimeFromName(name, fallback = "application/octet-stream") {
+            const ext = String(name || "").split(".").pop().toLowerCase();
+            const map = {
+                png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+                m4a: "audio/mp4", mp4: "audio/mp4", webm: "audio/webm", ogg: "audio/ogg", wav: "audio/wav", mp3: "audio/mpeg",
+                pdf: "application/pdf", txt: "text/plain", zip: "application/zip"
+            };
+            return map[ext] || fallback;
+        }
+
+        function blobToCleanDataUrl(blob, cleanMime) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const result = String(reader.result || "");
+                    const marker = ";base64,";
+                    const idx = result.indexOf(marker);
+                    // ;codecs=... 等のパラメータ付きMIMEを除外し、sanitizeUrl の判定を通せる形式に正規化する
+                    const normalized = idx >= 0
+                        ? `data:${cleanMime}${marker}${result.slice(idx + marker.length)}`
+                        : result;
+                    resolve(normalized);
+                };
+                reader.onerror = () => reject(new Error("ファイルの読み込みに失敗しました"));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function uploadAttachment(att) {
+            if (!att || !att.blob) {
+                throw new Error("添付ファイルが見つかりませんでした");
+            }
+            const blob = att.blob;
+            const rawName = String(att.name || "file");
+            const safeStorageName = sanitizeStorageFileName(rawName);
+            const rawMime = String(att.mime || blob.type || "").split(";")[0].trim().toLowerCase();
+            const cleanMime = rawMime || inferMimeFromName(rawName, "application/octet-stream");
+            const allowNonImageData = !cleanMime.startsWith("image/") && !cleanMime.startsWith("audio/");
+
+            // Firebase Storage が利用可能ならアップロードを試行（進捗表示・無応答タイムアウト付き）
+            if (storage && currentUser) {
+                const storagePath = `artifacts/chat-app/public/uploads/${currentUser.uid}/${Date.now()}_${safeStorageName}`;
+                const storageRef = ref(storage, storagePath);
+
+                D.uploadProgressWrap.classList.remove("hidden");
+                D.uploadProgressText.textContent = "0%";
+                D.uploadProgressBar.style.width = "0%";
+
+                try {
+                    const fileUrl = await new Promise((resolve, reject) => {
+                        const task = uploadBytesResumable(storageRef, blob, { contentType: cleanMime });
+                        let settled = false;
+                        let stallTimer = null;
+
+                        const clearStall = () => {
+                            if (stallTimer) {
+                                clearTimeout(stallTimer);
+                                stallTimer = null;
+                            }
+                        };
+                        const armStallTimer = () => {
+                            clearStall();
+                            stallTimer = setTimeout(() => {
+                                if (settled) return;
+                                settled = true;
+                                try { task.cancel(); } catch {}
+                                reject({ code: "storage/timeout", message: "Storageへの接続がタイムアウトしました" });
+                            }, 12000);
+                        };
+
+                        armStallTimer();
+                        task.on(
+                            "state_changed",
+                            snapshot => {
+                                const total = snapshot.totalBytes || blob.size || 1;
+                                if (snapshot.bytesTransferred > 0) armStallTimer();
+                                const pct = Math.min(100, Math.round((snapshot.bytesTransferred / total) * 100));
+                                D.uploadProgressText.textContent = `${pct}%`;
+                                D.uploadProgressBar.style.width = `${pct}%`;
+                            },
+                            err => {
+                                clearStall();
+                                if (settled) return;
+                                settled = true;
+                                reject(err);
+                            },
+                            async () => {
+                                clearStall();
+                                if (settled) return;
+                                try {
+                                    const url = await getDownloadURL(task.snapshot.ref);
+                                    settled = true;
+                                    resolve(url);
+                                } catch (err) {
+                                    settled = true;
+                                    reject(err);
+                                }
+                            }
+                        );
+                    });
+
+                    return { fileUrl, fileName: rawName, fileType: cleanMime, storagePath };
+                } catch (storageErr) {
+                    console.warn("Firebase Storage upload failed, checking Data URL fallback:", storageErr);
+                    // Storage未設定・権限エラー・タイムアウト時は、小サイズならData URLへフォールバック
+                    if (blob.size <= FALLBACK_DATA_URL_MAX_BYTES) {
+                        const dataUrl = await blobToCleanDataUrl(blob, cleanMime);
+                        if (sanitizeUrl(dataUrl, allowNonImageData)) {
+                            return { fileUrl: dataUrl, fileName: rawName, fileType: cleanMime, storagePath: "" };
+                        }
+                    }
+                    if (blob.size > FALLBACK_DATA_URL_MAX_BYTES) {
+                        throw new Error(`ファイルのアップロードに失敗しました（${Math.round(FALLBACK_DATA_URL_MAX_BYTES / 1024)}KB以下のファイルをお試しいただくか、Firebase Storageの設定をご確認ください）`);
+                    }
+                    throw new Error("このファイル形式はアップロードできませんでした（Firebase Storageの設定をご確認ください）");
+                } finally {
+                    D.uploadProgressWrap.classList.add("hidden");
+                    D.uploadProgressText.textContent = "0%";
+                    D.uploadProgressBar.style.width = "0%";
+                }
+            }
+
+            // Storage が初期化されていない場合のフォールバック
+            if (blob.size <= FALLBACK_DATA_URL_MAX_BYTES) {
+                const dataUrl = await blobToCleanDataUrl(blob, cleanMime);
+                if (sanitizeUrl(dataUrl, allowNonImageData)) {
+                    return { fileUrl: dataUrl, fileName: rawName, fileType: cleanMime, storagePath: "" };
+                }
+            }
+            throw new Error("ファイルの送信に失敗しました（サイズ超過または未対応の形式です）");
+        }
+
+        function updateTypingIndicatorUI() {
+            if (!D.typingIndicator) return;
+            if (!currentUser || isMonitorMode) {
+                D.typingIndicator.classList.add("hidden");
+                D.typingIndicator.textContent = "";
+                return;
+            }
+            const typers = allUsers.filter(u =>
+                u.uid !== currentUser.uid &&
+                u.typingIn === currentRoomId &&
+                u.isOnline !== false
+            );
+            if (typers.length === 0) {
+                D.typingIndicator.classList.add("hidden");
+                D.typingIndicator.textContent = "";
+                return;
+            }
+            const names = typers.map(u => {
+                if (!isAdmin && currentRoomId.startsWith("sos_")) return "管理者";
+                return u.displayName || "ユーザー";
+            });
+            const label = names.length === 1
+                ? `${names[0]} が入力中...`
+                : `${names.slice(0, 2).join("、")}${names.length > 2 ? ` 他${names.length - 2}人` : ""} が入力中...`;
+            D.typingIndicator.textContent = label;
+            D.typingIndicator.classList.remove("hidden");
+        }
+
         let isMentioning = false;
         let mentionQuery = "";
 
         D.messageInput.addEventListener("input", () => {
-            autoResizeInput();
+            if (typeof autoResizeInput === 'function') {
+                autoResizeInput();
+            }
             
             // メンション（@）の検知処理
             const val = D.messageInput.value;
@@ -2905,18 +3208,21 @@
                 if (room && Array.isArray(room.members)) {
                     members = room.members.map(uid => getUserById(uid)).filter(Boolean);
                 } else if (currentRoomId === "global") {
-                    members = allUsers;
+                    members = [...allUsers];
                 }
                 
+                // AIを候補に追加
+                members.push({ uid: "ai_assistant", displayName: "AI", photoURL: "https://placehold.co/100x100/10b981/ffffff?text=AI" });
+
                 const filtered = members.filter(u => 
-                    u.uid !== currentUser.uid && 
+                    u && u.uid !== currentUser?.uid && 
                     (u.displayName || "").toLowerCase().includes(mentionQuery)
                 );
 
                 if (filtered.length > 0) {
                     D.mentionPicker.innerHTML = filtered.map(u => `
                         <div data-action="insert-mention" data-name="${escapeHtml(u.displayName)}" class="flex items-center gap-2 p-2 hover:bg-slate-100 dark:hover:bg-discord-hover cursor-pointer transition-colors border-b border-slate-100 dark:border-slate-800 last:border-0">
-                            <img src="${escapeHtml(sanitizeUrl(u.photoURL) || DEFAULT_AVATAR)}" class="w-6 h-6 rounded-md object-cover">
+                            <img src="${escapeHtml(sanitizeUrl(u.photoURL) || DEFAULT_AVATAR)}" class="w-6 h-6 rounded-md object-cover shrink-0">
                             <div class="min-w-0">
                                 <div class="text-xs font-bold dark:text-white truncate">${escapeHtml(u.displayName)}</div>
                             </div>
@@ -3026,6 +3332,60 @@
             }
         }
 
+        async function generateAIResponse(userText, roomId) {
+            if (!currentUser || !db) return;
+            const aiUid = "ai_assistant";
+            const aiName = "AI アシスタント";
+            const aiAvatar = "https://placehold.co/100x100/10b981/ffffff?text=AI";
+            
+            try {
+                // フルサーバーレス（クライアント完結型）でGemini APIを呼び出し
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const prompt = `あなたはチャットアプリ内のAIアシスタントです。ユーザーからのメッセージに対して、フレンドリーかつ簡潔に（200文字以内で）返答してください。
+ユーザーのメッセージ: ${userText}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }]
+                };
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                let responseText = "すみません、今は応答できません。";
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts) {
+                        responseText = result.candidates[0].content.parts[0].text;
+                    }
+                } else {
+                    responseText = "エラーが発生しました。API設定を確認してください。";
+                }
+
+                await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), {
+                    roomId: roomId,
+                    uid: aiUid,
+                    displayName: aiName,
+                    email: "ai@nexus.chat",
+                    photoURL: aiAvatar,
+                    text: responseText,
+                    readBy: [aiUid],
+                    reactions: {},
+                    reportCount: 0,
+                    isSystem: false,
+                    isPinned: false,
+                    createdAt: serverTimestamp()
+                });
+                await ensureRoomAndUpdateLastMessage(roomId, responseText, aiName);
+            } catch (err) {
+                console.error("AI response error:", err);
+            }
+        }
+
         D.chatForm.addEventListener("submit", async e => {
             e.preventDefault();
             if (isSending || isMonitorMode || !currentUser) return;
@@ -3073,7 +3433,9 @@
                 );
 
                 D.messageInput.value = "";
-                autoResizeInput();
+                if (typeof autoResizeInput === 'function') {
+                    autoResizeInput();
+                }
                 cancelReply();
                 clearPendingAttachment();
                 if (D.broadcastCheckbox) D.broadcastCheckbox.checked = false;
@@ -3081,6 +3443,12 @@
                 updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: "" })
                     .catch(err => console.warn("Typing reset skipped:", err));
                 scrollToBottom(D.messagesContainer);
+
+                // AIへのメンション確認と応答
+                if (text.match(/@AI\b/i) || text.includes("@AI") || text.includes("@ai") || text.includes("@ＡＩ")) {
+                    setTimeout(() => generateAIResponse(text, currentRoomId), 500);
+                }
+
             } catch (err) {
                 console.error("Send message error:", err);
                 showToast(err.message || "メッセージの送信に失敗しました", "error");
@@ -3500,6 +3868,44 @@
         }
 
         D.btnLogout.addEventListener("click", handleSignOut);
+        
+        // ============================================================
+        // BAN画面の異議申し立て処理
+        // ============================================================
+        D.btnOpenAppeal.addEventListener("click", () => {
+            D.btnOpenAppeal.classList.add("hidden");
+            D.appealFormWrap.classList.remove("hidden");
+        });
+        
+        D.btnCancelAppeal.addEventListener("click", () => {
+            D.appealFormWrap.classList.add("hidden");
+            D.btnOpenAppeal.classList.remove("hidden");
+            D.appealText.value = "";
+        });
+        
+        D.btnSubmitAppeal.addEventListener("click", async () => {
+            if (!currentUser || !db) return;
+            const text = D.appealText.value.trim();
+            if (!text) return showToast("申し立て内容を入力してください", "warning");
+            
+            D.btnSubmitAppeal.disabled = true;
+            try {
+                await addDoc(collection(db, `${FIRESTORE_PATH}/appeals`), {
+                    uid: currentUser.uid,
+                    displayName: currentUser.displayName || "ユーザー",
+                    email: currentUser.email || "",
+                    text,
+                    createdAt: serverTimestamp()
+                });
+                D.appealFormWrap.classList.add("hidden");
+                D.appealSuccessMsg.classList.remove("hidden");
+            } catch (err) {
+                console.error("Appeal error:", err);
+                showToast("送信に失敗しました。時間をおいて再試行してください。", "error");
+                D.btnSubmitAppeal.disabled = false;
+            }
+        });
+
         D.btnBannedLogout.addEventListener("click", handleSignOut);
 
         async function enterAppForUser(user) {
