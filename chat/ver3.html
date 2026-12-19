@@ -798,6 +798,18 @@
 
         const markedRead = new Set();
         const locallyReadRooms = new Set();
+        function readRoomStorageKey() { return `nexus_read_rooms_${currentUser?.uid || "guest"}`; }
+        function loadLocallyReadRooms() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(readRoomStorageKey()) || "[]");
+                locallyReadRooms.clear();
+                if (Array.isArray(saved)) saved.forEach(id => locallyReadRooms.add(String(id)));
+            } catch (_) { locallyReadRooms.clear(); }
+        }
+        function saveLocallyReadRooms() {
+            try { localStorage.setItem(readRoomStorageKey(), JSON.stringify([...locallyReadRooms])); }
+            catch (err) { console.warn("Read-room state could not be saved:", err); }
+        }
         const knownRoomLastMsg = new Map();
 
         let isSending = false;
@@ -1154,8 +1166,18 @@
             return parts[0] === myUid ? parts[1] : parts[1] === myUid ? parts[0] : "";
         }
 
+        function isDeletedUserRecord(user) {
+            if (!user) return true;
+            const status = String(user.status || user.accountStatus || "").toLowerCase();
+            return user.isDeleted === true || user.deleted === true || user.disabled === true ||
+                user.accountDisabled === true || user.isActive === false ||
+                ["deleted", "removed", "disabled", "closed", "deactivated", "inactive"].includes(status) ||
+                !!user.deletedAt || !!user.disabledAt || !!user.deletedAtMillis;
+        }
+
         function getUserById(uid) {
-            return allUsers.find(u => u.uid === uid) || null;
+            const user = allUsers.find(u => u.uid === uid) || null;
+            return isDeletedUserRecord(user) ? null : user;
         }
 
         function getMyProfile() {
@@ -1535,6 +1557,7 @@
                         r.id !== currentRoomId
                     ) {
                         locallyReadRooms.delete(r.id);
+                        saveLocallyReadRooms();
                         let senderLabel = r.lastMessageDisplayName || "新着メッセージ";
                         if ((r.id.startsWith("sos_") || r.type === "sos") && !isAdmin) senderLabel = "管理者";
                         const roomLabel = (r.type === "sos" && !isAdmin) ? "管理者への通報・相談" : (r.name || senderLabel);
@@ -1634,7 +1657,7 @@
 
             // ユーザー一覧購読
             unsubUsers = onSnapshot(collection(db, `${FIRESTORE_PATH}/users`), snap => {
-                allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+                allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => !isDeletedUserRecord(u));
                 const me = allUsers.find(u => u.uid === currentUser?.uid);
                 if (me) {
                     if (me.isBanned) {
@@ -1843,7 +1866,7 @@
                     const info = getRoomDisplayInfo(r);
                     if (!matchesSearch(`${info.title} ${info.subtitle} ${r.lastMessage || ""}`)) return;
                     const selected = currentRoomId === r.id && !isMonitorMode;
-                    const isUnread = !selected && !locallyReadRooms.has(r.id) && r.lastMessageUid && r.lastMessageUid !== currentUser.uid && getTimestampMillis(r.lastMessageAt) > 0;
+                    const isUnread = !selected && !locallyReadRooms.has(r.id) && !!r.lastMessageUid && r.lastMessageUid !== currentUser.uid && getTimestampMillis(r.lastMessageAt) > 0;
                     const iconHtml = info.avatar
                         ? `<img src="${escapeHtml(info.avatar)}" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700">`
                         : `<div class="w-10 h-10 rounded-xl ${info.type === "sos" ? "bg-red-500 text-white" : info.type === "dm" ? "bg-indigo-500 text-white" : "bg-slate-200 dark:bg-discord-input text-slate-700 dark:text-white"} flex items-center justify-center font-extrabold text-base shrink-0">${info.type === "sos" ? "🆘" : info.type === "dm" ? "DM" : "👥"}</div>`;
@@ -2004,6 +2027,40 @@
                         </div>
                     </div>`;
 
+                // SOS相談を管理者画面の最上部に独立表示
+                const sosRooms = allRooms
+                    .filter(r => r.type === "sos" || String(r.id || "").startsWith("sos_"))
+                    .filter(r => matchesSearch(`${getRoomDisplayInfo(r).title} ${getRoomDisplayInfo(r).subtitle} ${r.lastMessage || ""}`))
+                    .sort((a, b) => getTimestampMillis(b.lastMessageAt) - getTimestampMillis(a.lastMessageAt));
+                html += `
+                    <section class="rounded-2xl border-2 border-red-300 dark:border-red-800 bg-red-50/80 dark:bg-red-950/25 p-3">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="text-sm font-extrabold text-red-700 dark:text-red-300 flex items-center gap-2">
+                                <span class="text-lg">🆘</span> SOS相談・通報
+                                <span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px]">${sosRooms.length}件</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-red-600 dark:text-red-300">管理者専用</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${sosRooms.length === 0 ? `<div class="text-xs text-red-500/80 dark:text-red-300/80 py-3 text-center">現在、未確認のSOS相談はありません</div>` : sosRooms.map(r => {
+                                const info = getRoomDisplayInfo(r);
+                                const ownerUid = String(r.id || "").replace(/^sos_/, "");
+                                const owner = getUserById(ownerUid);
+                                return `
+                                    <div class="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-discord-darkest border border-red-200 dark:border-red-900/70">
+                                        <div class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center text-lg shrink-0">🆘</div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(owner?.displayName || info.title || "利用者")}</div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(owner?.email || info.subtitle || "相談者情報を取得できません")}</div>
+                                            <div class="text-[10px] text-slate-600 dark:text-slate-300 truncate mt-0.5">${escapeHtml(r.lastMessage || "まだメッセージはありません")}</div>
+                                        </div>
+                                        <button type="button" data-action="monitor-room" data-room-id="${escapeHtml(r.id)}" data-room-title="${escapeHtml(info.title || "SOS相談")}" data-room-type="sos"
+                                            class="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[10px] font-extrabold shrink-0">相談を開く</button>
+                                    </div>`;
+                            }).join("")}
+                        </div>
+                    </section>`;
+
                 // 全ルーム監視一覧
                 const monitorRooms = allRooms
                     .filter(r => {
@@ -2151,7 +2208,9 @@
                 }
             } else if (currentRoomType === "sos") {
                 title = isAdmin ? currentRoomTitle : "管理者への通報・相談";
-                subtitle = isAdmin ? (getUserById(currentRoomId.replace(/^sos_/, ""))?.email || "") : "管理者との個別相談ルーム";
+                subtitle = isAdmin
+                    ? `🆘 SOS相談者: ${getUserById(currentRoomId.replace(/^sos_/, ""))?.email || "アカウント情報なし"} ／ 管理者監視モード`
+                    : "管理者との個別相談ルーム（SOS）";
                 iconHtml = "🆘";
             }
 
@@ -2174,6 +2233,7 @@
             currentRoomType = type;
             isMonitorMode = monitor && isAdmin;
             locallyReadRooms.add(roomId);
+            saveLocallyReadRooms();
             searchQueryText = "";
             D.chatSearchInput.value = "";
             D.chatSearchBar.classList.add("hidden");
@@ -2447,12 +2507,13 @@
             }
 
             const html = filtered.map(m => {
-                const isMine = m.uid === currentUser.uid;
+                const isMine = m.uid === currentUser.uid && m.isAI !== true;
+                const isWithdrawn = m.isWithdrawn === true;
                 const anonymize = shouldAnonymizeAsAdmin(m);
                 const senderUser = getUserById(m.uid);
-                const displayName = anonymize ? "管理者" : (senderUser?.displayName || m.displayName || "ユーザー");
-                const displayEmail = anonymize ? "" : (senderUser?.email || m.email || "");
-                const avatar = anonymize ? ADMIN_AVATAR : (sanitizeUrl(senderUser?.photoURL || m.photoURL) || DEFAULT_AVATAR);
+                const displayName = anonymize ? "管理者" : (m.isAI === true ? (m.displayName || "AI アシスタント") : (senderUser?.displayName || m.displayName || "ユーザー"));
+                const displayEmail = anonymize || m.isAI === true ? "" : (senderUser?.email || m.email || "");
+                const avatar = anonymize ? ADMIN_AVATAR : (m.isAI === true ? (sanitizeUrl(m.photoURL) || DEFAULT_AVATAR) : (sanitizeUrl(senderUser?.photoURL || m.photoURL) || DEFAULT_AVATAR));
 
                 const replyCount = getThreadReplies(m.id).length;
                 const reactions = m.reactions && typeof m.reactions === "object" ? m.reactions : {};
@@ -2489,19 +2550,21 @@
                     : "";
 
                 const actionButtons = [];
-                if (!isMonitorMode) {
+                if (!isMonitorMode && !isWithdrawn) {
                     actionButtons.push(`<button type="button" data-action="open-reaction" data-id="${escapeHtml(m.id)}" title="リアクション" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">😊</button>`);
                     actionButtons.push(`<button type="button" data-action="reply-msg" data-id="${escapeHtml(m.id)}" title="返信" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">↩️</button>`);
                     actionButtons.push(`<button type="button" data-action="open-thread" data-id="${escapeHtml(m.id)}" title="スレッド" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">💬</button>`);
                     actionButtons.push(`<button type="button" data-action="toggle-pin" data-id="${escapeHtml(m.id)}" title="${m.isPinned ? "ピン解除" : "ピン留め"}" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">📌</button>`);
                     if (isMine && !m.poll) {
                         actionButtons.push(`<button type="button" data-action="edit-msg" data-id="${escapeHtml(m.id)}" title="編集" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-discord-hover text-sm">✏️</button>`);
+                        actionButtons.push(`<button type="button" data-action="withdraw-msg" data-id="${escapeHtml(m.id)}" title="送信取り消し" class="px-2 py-1.5 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-950/50 text-amber-600 text-sm">↩️</button>`);
                     }
                     if (!isMine && !isAdmin && !m.isSystem) {
                         actionButtons.push(`<button type="button" data-action="report-msg" data-id="${escapeHtml(m.id)}" title="匿名通報" class="px-2 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-500 text-sm">🚩</button>`);
                     }
                 }
                 if (isAdmin) {
+                    if (isWithdrawn) actionButtons.push(`<button type="button" data-action="restore-msg" data-id="${escapeHtml(m.id)}" title="送信取り消しを復元" class="px-2 py-1.5 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-950/50 text-emerald-600 text-sm">♻️</button>`);
                     actionButtons.push(`<button type="button" data-action="delete-msg" data-id="${escapeHtml(m.id)}" title="完全削除" class="px-2 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 text-red-600 text-sm">🗑️</button>`);
                 }
 
@@ -2522,18 +2585,17 @@
                             ` : ''}
 
                             <div class="relative flex flex-col ${isMine ? 'bg-blue-500 dark:bg-blue-600 text-white rounded-2xl rounded-br-[4px] shadow-sm' : 'bg-white dark:bg-discord-darker border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-2xl rounded-bl-[4px] shadow-sm'} px-3.5 py-2.5 min-w-0 w-full break-words">
-                                ${replyPreviewHtml}
-                                ${m.text ? `<div class="text-[13px] leading-relaxed break-words select-text ${isMine ? 'text-white' : ''}">${formatMessageText(m.text)}</div>` : ""}
-                                ${buildMessageAttachmentHtml(m)}
-                                ${buildPollHtml(m)}
+                                ${isWithdrawn
+                                    ? `<div class="text-[12px] italic opacity-75">送信取り消しされました</div>`
+                                    : `${replyPreviewHtml}${m.text ? `<div class="text-[13px] leading-relaxed break-words select-text ${isMine ? 'text-white' : ''}">${formatMessageText(m.text)}</div>` : ""}${buildMessageAttachmentHtml(m)}${buildPollHtml(m)}` }
                             </div>
 
                             <div class="flex flex-wrap items-center gap-1.5 mt-1 mx-1 ${isMine ? 'justify-end flex-row-reverse' : 'justify-start'}">
                                 <span class="text-[9px] text-slate-400 font-medium shrink-0 flex items-center gap-1">
                                     ${m.isPinned ? `<span title="ピン留め">📌</span>` : ""}
                                     ${escapeHtml(formatTime(m.createdAt))}
-                                    ${m.isEdited ? `(編集済)` : ""}
-                                    ${readBadge}
+                                    ${!isWithdrawn && m.isEdited ? `(編集済)` : ""}
+                                    ${isWithdrawn ? "" : readBadge}
                                 </span>
                                 ${(reactionChips || replyCount > 0) ? `
                                 <div class="flex flex-wrap items-center gap-1">
@@ -2679,11 +2741,30 @@
                         reportCount: increment(1)
                     });
                     showToast("管理者に匿名で通報しました", "success");
+                } else if (action === "withdraw-msg" && msg.uid === currentUser.uid && !msg.isWithdrawn) {
+                    const ok = await showConfirm("送信取り消し", "このメッセージの表示を取り消しますか？管理者は復元できます。", "取り消す", true);
+                    if (!ok) return;
+                    await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, msg.id), {
+                        isWithdrawn: true,
+                        withdrawnAt: serverTimestamp(),
+                        withdrawnBy: currentUser.uid,
+                        isPinned: false
+                    });
+                    showToast("送信を取り消しました", "success");
+                } else if (action === "restore-msg" && isAdmin && msg.isWithdrawn) {
+                    const ok = await showConfirm("メッセージの復元", "このメッセージを全員のチャットに復元しますか？", "復元する", false);
+                    if (!ok) return;
+                    await updateDoc(doc(db, `${FIRESTORE_PATH}/messages`, msg.id), {
+                        isWithdrawn: false,
+                        restoredAt: serverTimestamp(),
+                        restoredBy: currentUser.uid
+                    });
+                    showToast("メッセージを復元しました", "success");
                 } else if (action === "delete-msg" && isAdmin) {
-                    const ok = await showConfirm("メッセージの完全削除", "このメッセージと添付ファイルを完全に削除しますか？", "削除する", true);
+                    const ok = await showConfirm("メッセージの完全削除", "このメッセージと添付ファイルを完全に削除します。復元できません。", "完全削除する", true);
                     if (!ok) return;
                     await deleteMessageAndStorage(msg);
-                    showToast("メッセージを削除しました", "info");
+                    showToast("メッセージを完全削除しました", "info");
                 }
             } catch (err) {
                 console.error("Message action error:", err);
@@ -2848,7 +2929,7 @@
             D.threadParentMsg.innerHTML = `
                 <div class="text-xs font-extrabold dark:text-white">${escapeHtml(pName)} <span class="text-[10px] text-slate-400 font-normal ml-1">${escapeHtml(formatTime(parent.createdAt))}</span></div>
                 ${pEmail ? `<div class="text-[10px] text-slate-500 dark:text-discord-muted truncate">${escapeHtml(pEmail)}</div>` : ""}
-                <div class="mt-1.5 text-xs text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words select-text">${formatMessageText(parent.text || parent.fileName || "")}</div>`;
+                <div class="mt-1.5 text-xs text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words select-text">${parent.isWithdrawn ? "送信取り消しされました" : formatMessageText(parent.text || parent.fileName || "")}</div>`;
 
             const replies = getThreadReplies(activeThreadParentId);
             if (replies.length === 0) {
@@ -2868,7 +2949,7 @@
                                     ${rEmail ? `<div class="text-[9px] text-slate-500 truncate">${escapeHtml(rEmail)}</div>` : ""}
                                 </div>
                             </div>
-                            <div class="mt-1.5 text-xs text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words select-text">${formatMessageText(r.text || "")}</div>
+                            <div class="mt-1.5 text-xs text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words select-text">${r.isWithdrawn ? "送信取り消しされました" : formatMessageText(r.text || "")}</div>
                         </div>`;
                 }).join("");
                 scrollToBottom(D.threadMessages);
@@ -3238,11 +3319,7 @@
                 } else if (currentRoomId === "global") {
                     members = [...allUsers];
                 }
-                
-                // AIを候補に追加
-                members.push({ uid: "ai_assistant", displayName: "AI", photoURL: "https://placehold.co/100x100/10b981/ffffff?text=AI" });
-
-                const filtered = members.filter(u => 
+const filtered = members.filter(u => 
                     u && u.uid !== currentUser?.uid && 
                     (u.displayName || "").toLowerCase().includes(mentionQuery)
                 );
@@ -3360,60 +3437,6 @@
             }
         }
 
-        async function generateAIResponse(userText, roomId) {
-            if (!currentUser || !db) return;
-            const aiUid = "ai_assistant";
-            const aiName = "AI アシスタント";
-            const aiAvatar = "https://placehold.co/100x100/10b981/ffffff?text=AI";
-            
-            try {
-                // フルサーバーレス（クライアント完結型）でGemini APIを呼び出し
-                const apiKey = "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                
-                const prompt = `あなたはチャットアプリ内のAIアシスタントです。ユーザーからのメッセージに対して、フレンドリーかつ簡潔に（200文字以内で）返答してください。
-ユーザーのメッセージ: ${userText}`;
-
-                const payload = {
-                    contents: [{ parts: [{ text: prompt }] }]
-                };
-                
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                
-                let responseText = "すみません、今は応答できません。";
-                if (response.ok) {
-                    const result = await response.json();
-                    if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts) {
-                        responseText = result.candidates[0].content.parts[0].text;
-                    }
-                } else {
-                    responseText = "エラーが発生しました。API設定を確認してください。";
-                }
-
-                await addDoc(collection(db, `${FIRESTORE_PATH}/messages`), {
-                    roomId: roomId,
-                    uid: aiUid,
-                    displayName: aiName,
-                    email: "ai@nexus.chat",
-                    photoURL: aiAvatar,
-                    text: responseText,
-                    readBy: [aiUid],
-                    reactions: {},
-                    reportCount: 0,
-                    isSystem: false,
-                    isPinned: false,
-                    createdAt: serverTimestamp()
-                });
-                await ensureRoomAndUpdateLastMessage(roomId, responseText, aiName);
-            } catch (err) {
-                console.error("AI response error:", err);
-            }
-        }
-
         D.chatForm.addEventListener("submit", async e => {
             e.preventDefault();
             if (isSending || isMonitorMode || !currentUser) return;
@@ -3471,13 +3494,7 @@
                 updateDoc(doc(db, `${FIRESTORE_PATH}/users`, currentUser.uid), { typingIn: "" })
                     .catch(err => console.warn("Typing reset skipped:", err));
                 scrollToBottom(D.messagesContainer);
-
-                // AIへのメンション確認と応答
-                if (text.match(/@AI\b/i) || text.includes("@AI") || text.includes("@ai") || text.includes("@ＡＩ")) {
-                    setTimeout(() => generateAIResponse(text, currentRoomId), 500);
-                }
-
-            } catch (err) {
+} catch (err) {
                 console.error("Send message error:", err);
                 showToast(err.message || "メッセージの送信に失敗しました", "error");
             } finally {
@@ -3990,6 +4007,13 @@
                     await setDoc(userRef, userDocData);
                 } else {
                     userDocData = snap.data();
+                    if (isDeletedUserRecord({ uid: user.uid, ...userDocData })) {
+                        await signOut(auth).catch(() => {});
+                        currentUser = null;
+                        D.authScreen.classList.remove("hidden");
+                        showToast("このアカウントは削除済みのためログインできません", "error");
+                        return;
+                    }
                     if (userDocData.isBanned) {
                         D.bannedScreen.classList.remove("hidden");
                         return;
@@ -4008,6 +4032,7 @@
             updateRoleUI();
 
             D.appContainer.classList.remove("hidden");
+            loadLocallyReadRooms();
             startAppListeners();
         }
 
